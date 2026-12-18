@@ -1,0 +1,1932 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ZinPay" />
+  <title>ZinPay — Assistente Financeiro Inteligente</title>
+  <!-- Inline SVG Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial, sans-serif' font-size='36' font-weight='800' fill='white'%3EZ%3C/text%3E%3C/svg%3E" />
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            slate: {
+              850: '#151e2e',
+              950: '#0b1120'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b1120;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .hidden { display: none !important; }
+    .mic-listening {
+      background-color: rgba(239, 68, 68, 0.25) !important;
+      border-color: rgba(239, 68, 68, 0.75) !important;
+      color: #fca5a5 !important;
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[100] hidden max-w-sm rounded-xl border border-emerald-500/40 bg-emerald-950/95 px-4 py-3 text-sm font-medium text-emerald-100 shadow-2xl backdrop-blur transition-all"></div>
+
+  <!-- Generic Modal -->
+  <div id="modalBackdrop" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
+      <div class="mb-3 flex items-center justify-between">
+        <h3 id="modalTitle" class="text-lg font-bold text-white">Confirmar</h3>
+        <button id="modalCloseX" type="button" class="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white">&times;</button>
+      </div>
+      <p id="modalMessage" class="mb-4 text-sm text-slate-300"></p>
+      <div id="modalBody" class="mb-5 space-y-3"></div>
+      <div class="flex justify-end gap-2">
+        <button id="modalCancelBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700">Cancelar</button>
+        <button id="modalConfirmBtn" type="button" class="rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-4 py-2 text-sm font-bold text-white shadow-lg hover:opacity-95">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 1. LANDING PAGE (SAAS) ==================== -->
+  <div id="landingScreen" class="min-h-screen flex flex-col bg-[radial-gradient(ellipse_at_top,_rgba(16,185,129,0.14),_transparent_55%),radial-gradient(ellipse_at_bottom_right,_rgba(59,130,246,0.12),_transparent_55%)]">
+    <!-- Top Navbar -->
+    <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur">
+      <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-blue-600 text-lg font-extrabold text-white shadow-lg shadow-emerald-500/20">
+            Z
+          </div>
+          <div>
+            <span class="text-lg font-extrabold tracking-tight text-white">ZinPay</span>
+            <span class="ml-1.5 hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300 sm:inline-block">Assistente IA</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <a href="#planos" class="hidden text-xs font-semibold text-slate-300 transition hover:text-white sm:inline-block">Planos</a>
+          <button id="landingLoginBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-200 transition hover:bg-slate-800 sm:px-4">
+            Entrar
+          </button>
+          <button id="landingSignupBtn" type="button" class="rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-lg shadow-emerald-500/20 transition hover:opacity-95 sm:px-4">
+            Criar minha conta
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero Section -->
+    <main class="flex-1">
+      <section class="mx-auto max-w-7xl px-4 pb-16 pt-14 text-center sm:px-6 sm:pt-20">
+        <div class="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-300">
+          <span>✨</span> Controle financeiro simples, direto pelo chat
+        </div>
+        <h1 class="mx-auto max-w-4xl text-3xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
+          Seu dinheiro organizado com a facilidade de uma <span class="bg-gradient-to-r from-emerald-400 to-blue-400 bg-clip-text text-transparent">conversa no chat</span>
+        </h1>
+        <p class="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base">
+          Com o <strong class="text-slate-200">ZinPay</strong>, você registra gastos e receitas escrevendo ou falando naturalmente — tipo <em>"gastei 45 no mercado"</em> — acompanha metas, gráficos avançados e exporta seus relatórios em segundos.
+        </p>
+
+        <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <button id="heroSignupBtn" type="button" class="w-full rounded-2xl bg-gradient-to-r from-emerald-500 to-blue-600 px-7 py-3.5 text-sm font-bold text-white shadow-xl shadow-emerald-500/20 transition hover:opacity-95 sm:w-auto">
+            🚀 Criar minha conta
+          </button>
+          <button id="heroLoginBtn" type="button" class="w-full rounded-2xl border border-slate-700 bg-slate-900 px-7 py-3.5 text-sm font-bold text-slate-200 transition hover:bg-slate-800 sm:w-auto">
+            Já tenho conta — Entrar
+          </button>
+        </div>
+
+        <!-- Preview Mockup Card -->
+        <div class="mx-auto mt-14 max-w-3xl rounded-3xl border border-slate-800 bg-slate-900/90 p-4 text-left shadow-2xl sm:p-6">
+          <div class="mb-4 flex items-center justify-between border-b border-slate-800 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="h-3 w-3 rounded-full bg-red-500/80"></span>
+              <span class="h-3 w-3 rounded-full bg-amber-500/80"></span>
+              <span class="h-3 w-3 rounded-full bg-emerald-500/80"></span>
+              <span class="ml-2 text-xs font-semibold text-slate-400">Chat ZinPay — Exemplo real</span>
+            </div>
+            <span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">Online</span>
+          </div>
+          <div class="space-y-3 text-xs sm:text-sm">
+            <div class="flex justify-end">
+              <div class="max-w-[80%] rounded-2xl rounded-tr-sm bg-gradient-to-r from-emerald-600 to-blue-600 px-4 py-2.5 text-white">
+                Gastei 45 no mercado
+              </div>
+            </div>
+            <div class="flex justify-start">
+              <div class="max-w-[85%] rounded-2xl rounded-tl-sm border border-slate-700 bg-slate-800 px-4 py-2.5 text-slate-200">
+                💸 Despesa registrada: <strong>Mercado</strong> (Alimentação) — <strong>R$ 45,00</strong>. Saldo atual: <strong>R$ 1.455,00</strong>.
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <div class="max-w-[80%] rounded-2xl rounded-tr-sm bg-gradient-to-r from-emerald-600 to-blue-600 px-4 py-2.5 text-white">
+                resumo
+              </div>
+            </div>
+            <div class="flex justify-start">
+              <div class="max-w-[85%] rounded-2xl rounded-tl-sm border border-slate-700 bg-slate-800 px-4 py-2.5 text-slate-200">
+                📊 Receitas: <strong>R$ 3.500,00</strong> | Despesas: <strong>R$ 2.045,00</strong> | Economia: <strong>42%</strong>.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Comparison Table Section -->
+      <section id="planos" class="border-t border-slate-800/80 bg-slate-900/40 py-16">
+        <div class="mx-auto max-w-5xl px-4 sm:px-6">
+          <div class="mb-10 text-center">
+            <h2 class="text-2xl font-extrabold text-white sm:text-3xl">Escolha o plano ideal para você</h2>
+            <p class="mt-2 text-sm text-slate-400">Sem surpresas. Apenas dois planos transparentes para organizar suas finanças.</p>
+          </div>
+
+          <div class="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl">
+            <table class="w-full min-w-[600px] text-left text-sm">
+              <thead>
+                <tr class="border-b border-slate-800 bg-slate-950/90">
+                  <th class="px-5 py-5 text-xs font-bold uppercase tracking-wider text-slate-400">Recurso</th>
+                  <th class="px-5 py-5 text-center">
+                    <div class="text-base font-extrabold text-white">Básico</div>
+                    <div class="mt-1 text-xl font-extrabold text-emerald-400">R$ 14,99<span class="text-xs font-normal text-slate-400">/mês</span></div>
+                  </th>
+                  <th class="px-5 py-5 text-center bg-emerald-500/5 border-l border-emerald-500/20">
+                    <div class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300 mb-1">Mais popular</div>
+                    <div class="text-base font-extrabold text-white">Médio</div>
+                    <div class="mt-1 text-xl font-extrabold text-emerald-400">R$ 29,99<span class="text-xs font-normal text-slate-400">/mês</span></div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/80 text-xs sm:text-sm">
+                <tr>
+                  <td class="px-5 py-3.5 text-slate-200">Chat ZinPay por texto (gastos, entradas, saldo, resumo, desfazer)</td>
+                  <td class="px-5 py-3.5 text-center font-bold text-emerald-400">✅ Sim</td>
+                  <td class="px-5 py-3.5 text-center font-bold text-emerald-400 bg-emerald-500/5 border-l border-emerald-500/20">✅ Sim</td>
+                </tr>
+                <tr>
+                  <td class="px-5 py-3.5 text-slate-200">Lançamentos manuais e histórico (busca, filtro e exclusão)</td>
+                  <td class="px-5 py-3.5 text-center font-bold text-emerald-400">✅ Sim</td>
+                  <td class="px-5 py-3.5 text-center font-bold text-emerald-400 bg-emerald-500/5 border-l border-emerald-500/20">✅ Sim</td>
+                </tr>
+                <tr>
+                  <td class="px-5 py-3.5 text-slate-200">Dashboard básico (saldo, entradas/saídas do mês, taxa de economia)</td>
+                  <td class="px-5 py-3.5 text-center font-bold text-emerald-400">✅ Sim</td>
+                  <td class="px-5 py-3.5 text-center font-bold text-emerald-400 bg-emerald-500/5 border-l border-emerald-500/20">✅ Sim</td>
+                </tr>
+                <tr>
+                  <td class="px-5 py-3.5 text-slate-200">Metas e Orçamentos</td>
+                  <td class="px-5 py-3.5 text-center text-amber-300 font-semibold">Até 2 metas</td>
+                  <td class="px-5 py-3.5 text-center font-bold text-emerald-400 bg-emerald-500/5 border-l border-emerald-500/20">✅ Ilimitado</td>
+                </tr>
+                <tr>
+                  <td class="px-5 py-3.5 text-slate-200">Comando de voz (🎤)</td>
+                  <td class="px-5 py-3.5 text-center text-slate-500">❌ Não</td>
+                  <td class="px-5 py-3.5 text-center font-bold text-emerald-400 bg-emerald-500/5 border-l border-emerald-500/20">✅ Sim</td>
+                </tr>
+                <tr>
+                  <td class="px-5 py-3.5 text-slate-200">Importação de extrato (📄) e comprovantes (🖼️)</td>
+                  <td class="px-5 py-3.5 text-center text-slate-500">❌ Não</td>
+                  <td class="px-5 py-3.5 text-center font-bold text-emerald-400 bg-emerald-500/5 border-l border-emerald-500/20">✅ Sim</td>
+                </tr>
+                <tr>
+                  <td class="px-5 py-3.5 text-slate-200">Gráficos avançados (comparativo 6 meses e categorias)</td>
+                  <td class="px-5 py-3.5 text-center text-slate-500">❌ Não</td>
+                  <td class="px-5 py-3.5 text-center font-bold text-emerald-400 bg-emerald-500/5 border-l border-emerald-500/20">✅ Sim</td>
+                </tr>
+                <tr>
+                  <td class="px-5 py-3.5 text-slate-200">Backup JSON e Webhook / Siri (?cmd=...)</td>
+                  <td class="px-5 py-3.5 text-center text-slate-500">❌ Não</td>
+                  <td class="px-5 py-3.5 text-center font-bold text-emerald-400 bg-emerald-500/5 border-l border-emerald-500/20">✅ Sim</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="mt-8 text-center">
+            <button id="tableSignupBtn" type="button" class="rounded-2xl bg-gradient-to-r from-emerald-500 to-blue-600 px-8 py-3.5 text-sm font-bold text-white shadow-xl transition hover:opacity-95">
+              Criar minha conta agora
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Clean Footer (Zero credentials exposed) -->
+    <footer class="border-t border-slate-800/80 bg-slate-950 py-6 text-center text-xs text-slate-500">
+      <div class="mx-auto max-w-7xl px-4">
+        © 2026 ZinPay — Assistente Financeiro Inteligente. Todos os direitos reservados.
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== 2. AUTH SCREEN (LOGIN / SIGNUP) ==================== -->
+  <div id="authScreen" class="hidden flex min-h-screen items-center justify-center bg-[radial-gradient(ellipse_at_top,_rgba(16,185,129,0.14),_transparent_55%),radial-gradient(ellipse_at_bottom_right,_rgba(59,130,246,0.14),_transparent_55%)] p-4">
+    <div class="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900/95 p-6 shadow-2xl backdrop-blur sm:p-8">
+      <button id="backToLandingBtn" type="button" class="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 transition hover:text-white">
+        ← Voltar para início
+      </button>
+
+      <div class="mb-6 text-center">
+        <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-blue-600 text-2xl font-extrabold text-white shadow-lg shadow-emerald-500/20">
+          Z
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-white">ZinPay</h1>
+        <p class="mt-1 text-xs text-slate-400">Acesse sua conta ou solicite seu cadastro</p>
+      </div>
+
+      <div class="mb-5 grid grid-cols-2 gap-1 rounded-2xl border border-slate-800 bg-slate-950 p-1">
+        <button id="tabLoginBtn" type="button" class="rounded-xl bg-gradient-to-r from-emerald-600 to-blue-600 py-2.5 text-sm font-semibold text-white shadow transition">
+          Entrar
+        </button>
+        <button id="tabSignupBtn" type="button" class="rounded-xl py-2.5 text-sm font-semibold text-slate-400 transition hover:text-white">
+          Criar Conta
+        </button>
+      </div>
+
+      <div id="authBanner" class="mb-4 hidden rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed"></div>
+
+      <!-- Login Form -->
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label for="loginIdentifier" class="mb-1.5 block text-xs font-semibold text-slate-300">E-mail, Celular ou Usuário *</label>
+          <input id="loginIdentifier" type="text" required autocomplete="username" placeholder="Seu e-mail, celular ou usuário"
+            class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+        </div>
+        <div>
+          <label for="loginPassword" class="mb-1.5 block text-xs font-semibold text-slate-300">Senha *</label>
+          <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••"
+            class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+        </div>
+        <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-500/20 transition hover:opacity-95 active:scale-[0.99]">
+          Entrar no ZinPay
+        </button>
+      </form>
+
+      <!-- Signup Form (Sem escolha de plano) -->
+      <form id="signupForm" class="hidden space-y-4">
+        <div>
+          <label for="regName" class="mb-1.5 block text-xs font-semibold text-slate-300">Nome Completo *</label>
+          <input id="regName" type="text" required placeholder="Seu nome completo"
+            class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+        </div>
+        <div>
+          <label for="regContact" class="mb-1.5 block text-xs font-semibold text-slate-300">E-mail ou Celular *</label>
+          <input id="regContact" type="text" required placeholder="voce@email.com ou (83) 99999-0000"
+            class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+        </div>
+        <div>
+          <label for="regPassword" class="mb-1.5 block text-xs font-semibold text-slate-300">Senha *</label>
+          <input id="regPassword" type="password" required minlength="4" placeholder="Mínimo 4 caracteres"
+            class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+        </div>
+        <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-amber-500 to-emerald-600 py-3 text-sm font-bold text-white shadow-lg transition hover:opacity-95 active:scale-[0.99]">
+          Criar minha conta
+        </button>
+        <p class="text-center text-[11px] text-slate-400">
+          Sua conta inicia como <strong class="text-amber-300">Pendente</strong> e o plano será definido pelo administrador na liberação.
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 3. PENDING / EXPIRED SCREEN (PIX & WHATSAPP) ==================== -->
+  <div id="pendingScreen" class="hidden flex min-h-screen items-center justify-center bg-[radial-gradient(ellipse_at_top,_rgba(245,158,11,0.12),_transparent_55%)] p-4">
+    <div class="w-full max-w-lg rounded-3xl border border-amber-500/30 bg-slate-900/95 p-6 shadow-2xl sm:p-8">
+      <div class="mb-5 text-center">
+        <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-500/40 bg-amber-500/15 text-3xl">
+          ⏳
+        </div>
+        <span id="pendingStatusBadge" class="inline-block rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-300">
+          Pendente de Ativação
+        </span>
+        <h2 id="pendingTitle" class="mt-3 text-xl font-extrabold text-white">Ative sua conta ZinPay</h2>
+        <p id="pendingSubtitle" class="mt-1 text-xs leading-relaxed text-slate-400">
+          Realize o pagamento via Pix e envie o comprovante pelo WhatsApp para liberarmos o seu acesso imediatamente.
+        </p>
+      </div>
+
+      <div class="mb-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4 text-xs text-slate-300 space-y-1">
+        <div><strong class="text-white">Nome:</strong> <span id="pendingUserName">—</span></div>
+        <div><strong class="text-white">Contato:</strong> <span id="pendingUserContact">—</span></div>
+        <div><strong class="text-white">Plano:</strong> <span id="pendingUserPlan">A definir pelo admin</span></div>
+      </div>
+
+      <!-- Chave Pix Card -->
+      <div class="mb-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+        <div class="mb-1 text-[11px] font-bold uppercase tracking-wider text-emerald-300">Chave Pix para Pagamento</div>
+        <div class="flex items-center justify-between gap-2">
+          <code id="pendingPixKey" class="truncate text-sm font-bold text-white">pix@zinpay.app</code>
+          <button id="copyPixBtn" type="button" class="whitespace-nowrap rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-500">
+            📋 Copiar chave Pix
+          </button>
+        </div>
+        <div class="mt-2 text-[11px] text-emerald-200/80">
+          Valores: <strong>Básico R$ 14,99/mês</strong> • <strong>Médio R$ 29,99/mês</strong>
+        </div>
+      </div>
+
+      <!-- WhatsApp CTA -->
+      <a id="pendingWhatsappLink" href="#" target="_blank" rel="noopener noreferrer"
+        class="mb-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg transition hover:opacity-95">
+        💬 Enviar comprovante no WhatsApp
+      </a>
+
+      <button id="pendingLogoutBtn" type="button" class="w-full rounded-xl border border-slate-700 bg-slate-800 py-2.5 text-xs font-bold text-slate-300 transition hover:bg-slate-700">
+        Sair da conta
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 4. ADMIN PANEL ==================== -->
+  <div id="adminScreen" class="hidden min-h-screen flex-col">
+    <header class="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/95 backdrop-blur">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-lg font-extrabold text-white shadow">
+            Z
+          </div>
+          <div>
+            <div class="text-base font-extrabold text-white">ZinPay Admin</div>
+            <div class="text-xs text-violet-300">Gestão de clientes, planos (Básico / Médio) e pagamentos</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="adminToPersonalBtn" type="button" class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/25">
+            💼 Minha Conta Pessoal
+          </button>
+          <button id="adminLogoutBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-200 transition hover:bg-slate-700">
+            Sair
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total de Clientes</div>
+          <div id="adminStatTotal" class="mt-1 text-2xl font-extrabold text-white">0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Ativos</div>
+          <div id="adminStatActive" class="mt-1 text-2xl font-extrabold text-emerald-400">0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pendentes</div>
+          <div id="adminStatPending" class="mt-1 text-2xl font-extrabold text-amber-400">0</div>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Receita Mensal (MRR)</div>
+          <div id="adminStatMRR" class="mt-1 text-2xl font-extrabold text-blue-400">R$ 0,00</div>
+        </div>
+      </div>
+
+      <!-- Configurações de Pagamento do Admin (Pix & WhatsApp) -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+        <h2 class="mb-1 text-base font-bold text-white">Configurações de Pagamento (Pix & WhatsApp)</h2>
+        <p class="mb-4 text-xs text-slate-400">Esses dados aparecem automaticamente para clientes com conta Pendente ou Expirada.</p>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div>
+            <label for="adminPixInput" class="mb-1 block text-xs font-semibold text-slate-300">Chave Pix</label>
+            <input id="adminPixInput" type="text" placeholder="pix@zinpay.app"
+              class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="adminWhatsappInput" class="mb-1 block text-xs font-semibold text-slate-300">Número do WhatsApp (com DDI)</label>
+            <input id="adminWhatsappInput" type="text" placeholder="5583999990000"
+              class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+          </div>
+          <div class="flex items-end">
+            <button id="savePaymentSettingsBtn" type="button" class="w-full rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-4 py-2 text-sm font-bold text-white shadow transition hover:opacity-95">
+              Salvar Configurações
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Client List Table -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Clientes & Assinaturas</h2>
+            <p class="text-xs text-slate-400">Libere acessos (+30 dias), altere entre Básico (R$ 14,99) e Médio (R$ 29,99) ou bloqueie clientes.</p>
+          </div>
+          <input id="adminSearchInput" type="text" placeholder="Buscar nome ou contato..."
+            class="w-full max-w-xs rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-800">
+          <table class="w-full min-w-[780px] text-left text-sm">
+            <thead class="bg-slate-950 text-[11px] uppercase tracking-wider text-slate-400">
+              <tr>
+                <th class="px-4 py-3">Nome</th>
+                <th class="px-4 py-3">Contato</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3">Plano</th>
+                <th class="px-4 py-3">Valor Mensal</th>
+                <th class="px-4 py-3">Vencimento</th>
+                <th class="px-4 py-3">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="adminUsersBody" class="divide-y divide-slate-800/80 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== 5. FINANCIAL APP ==================== -->
+  <div id="appScreen" class="hidden min-h-screen flex-col">
+    <header class="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/95 backdrop-blur">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-blue-600 text-lg font-extrabold text-white shadow">
+            Z
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-base font-extrabold text-white">ZinPay</span>
+              <span id="appPlanBadge" class="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">Médio</span>
+            </div>
+            <div id="appUserSub" class="text-xs text-slate-400">Carregando...</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="mr-2 hidden text-right sm:block">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Saldo Atual</div>
+            <div id="headerBalance" class="text-sm font-extrabold text-white">R$ 0,00</div>
+          </div>
+          <button id="backToAdminBtn" type="button" class="hidden rounded-xl border border-violet-500/40 bg-violet-500/15 px-3 py-2 text-xs font-bold text-violet-300 transition hover:bg-violet-500/25">
+            🛡️ Admin
+          </button>
+          <button id="appLogoutBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 transition hover:bg-slate-700">
+            Sair
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <nav class="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 pb-3 sm:px-6">
+        <button data-tab="dashboard" type="button" class="app-tab whitespace-nowrap rounded-xl border border-emerald-500/50 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-200 transition">📊 Visão Geral</button>
+        <button data-tab="chat" type="button" class="app-tab whitespace-nowrap rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:bg-slate-700">🤖 Chat Inteligente</button>
+        <button data-tab="transactions" type="button" class="app-tab whitespace-nowrap rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:bg-slate-700">💸 Transações</button>
+        <button data-tab="goals" type="button" class="app-tab whitespace-nowrap rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:bg-slate-700">🎯 Metas</button>
+        <button data-tab="settings" type="button" class="app-tab whitespace-nowrap rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:bg-slate-700">⚙️ Configurações</button>
+      </nav>
+    </header>
+
+    <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+      <!-- DASHBOARD -->
+      <section id="panel-dashboard" class="app-panel space-y-6">
+        <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div class="rounded-2xl border border-slate-800 border-l-4 border-l-blue-500 bg-slate-900 p-5">
+            <div class="text-xs font-medium text-slate-400">Saldo Atual</div>
+            <div id="kpiBalance" class="mt-1 text-xl font-extrabold text-white sm:text-2xl">R$ 0,00</div>
+          </div>
+          <div class="rounded-2xl border border-slate-800 border-l-4 border-l-emerald-500 bg-slate-900 p-5">
+            <div class="text-xs font-medium text-slate-400">Receitas (Mês)</div>
+            <div id="kpiIncome" class="mt-1 text-xl font-extrabold text-emerald-400 sm:text-2xl">R$ 0,00</div>
+          </div>
+          <div class="rounded-2xl border border-slate-800 border-l-4 border-l-red-500 bg-slate-900 p-5">
+            <div class="text-xs font-medium text-slate-400">Despesas (Mês)</div>
+            <div id="kpiExpense" class="mt-1 text-xl font-extrabold text-red-400 sm:text-2xl">R$ 0,00</div>
+          </div>
+          <div class="rounded-2xl border border-slate-800 border-l-4 border-l-amber-500 bg-slate-900 p-5">
+            <div class="text-xs font-medium text-slate-400">Taxa de Economia</div>
+            <div id="kpiSavings" class="mt-1 text-xl font-extrabold text-amber-400 sm:text-2xl">0%</div>
+          </div>
+        </div>
+
+        <!-- Gráficos Avançados (Exclusivo Médio) -->
+        <div id="advancedChartsGrid" class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+            <h3 class="mb-4 text-sm font-bold text-white">Receitas vs Despesas (Últimos 6 meses)</h3>
+            <div class="relative h-64 w-full">
+              <canvas id="barChart"></canvas>
+            </div>
+          </div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+            <h3 class="mb-4 text-sm font-bold text-white">Despesas por Categoria</h3>
+            <div class="relative flex h-64 w-full items-center justify-center">
+              <canvas id="doughnutChart"></canvas>
+              <span id="doughnutEmpty" class="hidden text-xs text-slate-400">Nenhuma despesa registrada ainda.</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="advancedChartsLock" class="hidden rounded-2xl border border-amber-500/30 bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/20 p-8 text-center">
+          <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-500/40 bg-amber-500/15 text-2xl">🔒</div>
+          <div class="mb-1 inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-0.5 text-[11px] font-bold text-amber-300">
+            Exclusivo Plano Médio • R$ 29,99/mês
+          </div>
+          <h3 class="mt-2 text-lg font-bold text-white">Gráficos Avançados Bloqueados</h3>
+          <p class="mx-auto mt-1 max-w-md text-xs text-slate-400">
+            Seu plano <strong class="text-slate-200">Básico (R$ 14,99/mês)</strong> exibe os resumos numéricos acima. Faça upgrade para o <strong class="text-amber-300">Plano Médio</strong> para desbloquear o comparativo de 6 meses e as categorias.
+          </p>
+          <button id="upgradeFromChartsBtn" type="button" class="mt-5 rounded-xl bg-gradient-to-r from-amber-500 to-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg transition hover:opacity-95">
+            ⚡ Solicitar Upgrade para Médio
+          </button>
+        </div>
+      </section>
+
+      <!-- CHAT -->
+      <section id="panel-chat" class="app-panel hidden">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div class="flex h-[68vh] min-h-[440px] flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 lg:col-span-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950/60 px-5 py-3">
+              <div>
+                <div class="text-sm font-bold text-white">ZinPay Chat Inteligente</div>
+                <div id="voiceStatusText" class="text-[11px] text-emerald-400">Online • Envie mensagens naturais para lançar finanças</div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="chatImportStatementBtn" type="button" class="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:bg-slate-700">
+                  📄 Extrato
+                  <span data-lock-badge="import" class="hidden rounded bg-amber-500/20 px-1 py-0.5 text-[9px] font-bold text-amber-300">🔒 Médio</span>
+                </button>
+                <button id="chatImportReceiptBtn" type="button" class="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:bg-slate-700">
+                  🖼️ Comprovante
+                  <span data-lock-badge="import" class="hidden rounded bg-amber-500/20 px-1 py-0.5 text-[9px] font-bold text-amber-300">🔒 Médio</span>
+                </button>
+              </div>
+            </div>
+
+            <input id="statementFileInput" type="file" accept=".txt,.csv,.json" class="hidden" />
+            <input id="receiptFileInput" type="file" accept="image/*" class="hidden" />
+
+            <div id="chatMessages" class="flex-1 space-y-3 overflow-y-auto p-4"></div>
+
+            <div class="flex gap-2 overflow-x-auto border-t border-slate-800 bg-slate-950/50 px-4 py-2">
+              <button type="button" data-quick="Gastei 50 no mercado" class="quick-chip whitespace-nowrap rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-700">💸 Gastei 50 no mercado</button>
+              <button type="button" data-quick="Recebi 2000 de salário" class="quick-chip whitespace-nowrap rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-700">💰 Recebi 2000</button>
+              <button type="button" data-quick="saldo" class="quick-chip whitespace-nowrap rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-700">📊 Saldo</button>
+              <button type="button" data-quick="desfazer" class="quick-chip whitespace-nowrap rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-700">↩️ Desfazer</button>
+            </div>
+
+            <form id="chatForm" class="flex items-center gap-2 border-t border-slate-800 bg-slate-950 p-3">
+              <input id="chatInput" type="text" autocomplete="off" placeholder="Ex: Gastei 50 no mercado, saldo, desfazer..."
+                class="flex-1 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+              <button id="voiceBtn" type="button" title="Comando de voz (Plano Médio)" class="relative flex items-center justify-center rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-sm font-bold text-slate-200 transition hover:bg-slate-700">
+                🎤
+                <span data-lock-badge="voice" class="hidden ml-1 rounded bg-amber-500/20 px-1 py-0.5 text-[9px] font-bold text-amber-300">🔒</span>
+              </button>
+              <button type="submit" class="rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow transition hover:opacity-95">
+                Enviar
+              </button>
+            </form>
+          </div>
+
+          <div class="space-y-4">
+            <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+              <h3 class="mb-2 text-sm font-bold text-white">Dicas de uso</h3>
+              <ul class="space-y-2 text-xs text-slate-400">
+                <li>• <strong class="text-slate-200">"Gastei 35 no uber"</strong> → Despesa em Transporte</li>
+                <li>• <strong class="text-slate-200">"Recebi 500 pix"</strong> → Receita automática</li>
+                <li>• <strong class="text-slate-200">"saldo"</strong> ou <strong class="text-slate-200">"resumo"</strong> → Consulta rápida</li>
+                <li>• <strong class="text-slate-200">"desfazer"</strong> → Remove o último lançamento</li>
+              </ul>
+            </div>
+            <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+              <h3 class="mb-3 text-sm font-bold text-white">Últimos Lançamentos</h3>
+              <div id="chatRecentList" class="space-y-2 text-xs"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TRANSAÇÕES -->
+      <section id="panel-transactions" class="app-panel hidden space-y-5">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-lg font-bold text-white">Transações</h2>
+            <div class="flex flex-wrap gap-2">
+              <button id="txImportStatementBtn" type="button" class="flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700">
+                📄 Importar Extrato
+                <span data-lock-badge="import" class="hidden rounded bg-amber-500/20 px-1 py-0.5 text-[9px] font-bold text-amber-300">🔒 Médio</span>
+              </button>
+              <button id="txImportReceiptBtn" type="button" class="flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700">
+                🖼️ Comprovante
+                <span data-lock-badge="import" class="hidden rounded bg-amber-500/20 px-1 py-0.5 text-[9px] font-bold text-amber-300">🔒 Médio</span>
+              </button>
+              <button id="exportCsvBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700">⬇️ Exportar CSV</button>
+              <button id="openAddTxModalBtn" type="button" class="rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow hover:opacity-95">+ Nova Transação</button>
+            </div>
+          </div>
+
+          <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <input id="txSearchInput" type="text" placeholder="Buscar descrição..."
+              class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+            <select id="txTypeFilter" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs text-white outline-none focus:border-emerald-500">
+              <option value="all">Todos os Tipos</option>
+              <option value="income">Receitas</option>
+              <option value="expense">Despesas</option>
+            </select>
+            <select id="txCategoryFilter" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs text-white outline-none focus:border-emerald-500">
+              <option value="all">Todas as Categorias</option>
+              <option value="Alimentação">Alimentação</option>
+              <option value="Moradia">Moradia</option>
+              <option value="Transporte">Transporte</option>
+              <option value="Lazer">Lazer</option>
+              <option value="Saúde">Saúde</option>
+              <option value="Salário/Receita">Salário/Receita</option>
+              <option value="Outros">Outros</option>
+            </select>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-800">
+            <table class="w-full min-w-[600px] text-left text-xs">
+              <thead class="bg-slate-950 text-[11px] uppercase tracking-wider text-slate-400">
+                <tr>
+                  <th class="px-4 py-3">Data</th>
+                  <th class="px-4 py-3">Descrição</th>
+                  <th class="px-4 py-3">Categoria</th>
+                  <th class="px-4 py-3 text-right">Valor</th>
+                  <th class="px-4 py-3 text-center">Ação</th>
+                </tr>
+              </thead>
+              <tbody id="txTableBody" class="divide-y divide-slate-800/80"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- METAS -->
+      <section id="panel-goals" class="app-panel hidden space-y-5">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+            <div class="mb-3 flex items-center justify-between gap-2">
+              <h2 class="text-base font-bold text-white">Nova Meta de Economia</h2>
+              <span id="goalsLimitBadge" class="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[10px] font-bold text-slate-300">Ilimitado</span>
+            </div>
+            <form id="goalForm" class="space-y-3">
+              <div>
+                <label class="mb-1 block text-xs font-semibold text-slate-300">Nome da Meta *</label>
+                <input id="goalNameInput" type="text" required placeholder="Ex: Reserva de Emergência"
+                  class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="mb-1 block text-xs font-semibold text-slate-300">Valor Alvo (R$) *</label>
+                <input id="goalTargetInput" type="number" step="0.01" min="1" required placeholder="5000.00"
+                  class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="mb-1 block text-xs font-semibold text-slate-300">Depósito Inicial (R$)</label>
+                <input id="goalInitialInput" type="number" step="0.01" min="0" value="0"
+                  class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white outline-none focus:border-emerald-500" />
+              </div>
+              <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 py-2.5 text-sm font-bold text-white shadow hover:opacity-95">
+                Criar Meta
+              </button>
+            </form>
+          </div>
+
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5 lg:col-span-2">
+            <h2 class="mb-4 text-base font-bold text-white">Minhas Metas</h2>
+            <div id="goalsList" class="grid grid-cols-1 gap-4 sm:grid-cols-2"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONFIGURAÇÕES -->
+      <section id="panel-settings" class="app-panel hidden">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-base font-bold text-white">Webhook & Siri (?cmd=...)</h2>
+              <span data-lock-badge="backup" class="hidden rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">🔒 Médio</span>
+            </div>
+            <p class="text-xs text-slate-400">Receba notificações JSON ou envie comandos rápidos pela URL com <code class="text-emerald-300">?cmd=gastei+20</code>.</p>
+            <div>
+              <label for="webhookUrlInput" class="mb-1 block text-xs font-semibold text-slate-300">URL do Webhook</label>
+              <input id="webhookUrlInput" type="url" placeholder="https://api.seusite.com/webhooks/zinpay"
+                class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="saveWebhookBtn" type="button" class="rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-4 py-2 text-xs font-bold text-white shadow hover:opacity-95">
+                Salvar Webhook
+              </button>
+              <button id="copySiriUrlBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700">
+                📋 Copiar URL Siri
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-base font-bold text-white">Backup & Restauração (JSON)</h2>
+              <span data-lock-badge="backup" class="hidden rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">🔒 Médio</span>
+            </div>
+            <p class="text-xs text-slate-400">Exporte todos os seus dados financeiros em JSON ou restaure um backup anterior.</p>
+            <div class="flex flex-wrap gap-2">
+              <button id="exportJsonBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700">⬇️ Exportar Backup JSON</button>
+              <button id="importJsonBtn" type="button" class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25">⬆️ Importar JSON</button>
+              <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+            </div>
+            <hr class="border-slate-800" />
+            <button id="settingsLogoutBtn" type="button" class="rounded-xl border border-red-500/40 bg-red-500/15 px-4 py-2 text-xs font-bold text-red-300 hover:bg-red-500/25">
+              Encerrar Sessão
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    (function () {
+      'use strict';
+
+      const AUTH_KEY = 'zinpay_auth_v2';
+      const SESSION_KEY = 'zinpay_session_v2';
+      const SETTINGS_KEY = 'zinpay_admin_settings_v2';
+      const DATA_PREFIX = 'zinpay_data_v2_';
+
+      const ADMIN_USER = 'Danilonilo@123';
+      const ADMIN_PASS = 'Danilonilo@123';
+
+      const CATEGORIES = ['Alimentação', 'Moradia', 'Transporte', 'Lazer', 'Saúde', 'Salário/Receita', 'Outros'];
+      const PLAN_PRESETS = [
+        {
+          name: 'Básico',
+          price: 14.99,
+          features: [
+            '✅ Chat ZinPay por texto (lançar, saldo, resumo, desfazer)',
+            '✅ Lançamentos manuais e histórico completo',
+            '✅ Dashboard básico (saldo, entradas/saídas, economia)',
+            '⚠️ Metas limitadas (até 2 metas)',
+            '❌ Sem voz, importação, gráficos avançados, backup JSON ou webhook'
+          ]
+        },
+        {
+          name: 'Médio',
+          price: 29.99,
+          features: [
+            '✅ Tudo do plano Básico',
+            '✅ Metas e Orçamentos ilimitados',
+            '✅ Comando de voz (🎤) no chat',
+            '✅ Importação de extrato (📄) e comprovantes (🖼️)',
+            '✅ Gráficos avançados (6 meses + categorias)',
+            '✅ Backup JSON e Webhook / Siri (?cmd=...)'
+          ]
+        }
+      ];
+
+      let authState = { users: [] };
+      let adminSettings = { pixKey: 'pix@zinpay.app', whatsapp: '5583999990000' };
+      let session = null;
+      let userData = createEmptyUserData();
+      let barChartInstance = null;
+      let doughnutChartInstance = null;
+      let modalOnConfirm = null;
+      let toastTimer = null;
+      let recognition = null;
+      let isListening = false;
+
+      function el(id) { return document.getElementById(id); }
+      function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+      function hashPass(str) {
+        const s = String(str || '');
+        let h = 2166136261;
+        for (let i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(16);
+      }
+
+      function todayISO() { return new Date().toISOString().split('T')[0]; }
+      function currentMonthISO() { return new Date().toISOString().slice(0, 7); }
+      function formatBRL(val) {
+        return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(val) || 0);
+      }
+      function formatDateBR(iso) {
+        if (!iso || typeof iso !== 'string' || !iso.includes('-')) return iso || '—';
+        const parts = iso.split('-');
+        return parts[2] + '/' + parts[1] + '/' + parts[0];
+      }
+      function escapeHTML(str) {
+        return String(str || '').replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      function copyTextSafe(text, successMsg) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(successMsg || 'Copiado!');
+        } catch (err) {
+          showToast(text, 'info');
+        }
+      }
+
+      function showToast(message, type) {
+        const t = el('toast');
+        if (!t) return;
+        const kind = type || 'success';
+        t.textContent = message;
+        t.className = 'fixed bottom-5 right-5 z-[100] max-w-sm rounded-xl border px-4 py-3 text-sm font-medium shadow-2xl backdrop-blur transition-all ';
+        if (kind === 'error') t.className += 'border-red-500/40 bg-red-950/95 text-red-100';
+        else if (kind === 'info') t.className += 'border-blue-500/40 bg-blue-950/95 text-blue-100';
+        else t.className += 'border-emerald-500/40 bg-emerald-950/95 text-emerald-100';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.add('hidden'); }, 3200);
+      }
+
+      function openModal(opts) {
+        el('modalTitle').textContent = opts.title || 'Confirmar';
+        el('modalMessage').textContent = opts.message || '';
+        el('modalBody').innerHTML = opts.bodyHTML || '';
+        el('modalConfirmBtn').textContent = opts.confirmText || 'Confirmar';
+        modalOnConfirm = typeof opts.onConfirm === 'function' ? opts.onConfirm : null;
+        el('modalBackdrop').classList.remove('hidden');
+      }
+
+      function closeModal() {
+        el('modalBackdrop').classList.add('hidden');
+        modalOnConfirm = null;
+      }
+
+      function createEmptyUserData() {
+        return {
+          transactions: [],
+          goals: [],
+          webhookUrl: '',
+          chat: [{
+            sender: 'bot',
+            text: 'Olá! Eu sou o **ZinPay**. Digite algo como *"Gastei 50 no mercado"*, *"Recebi 2000 de salário"*, *"saldo"* ou *"desfazer"*.',
+            time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+          }]
+        };
+      }
+
+      function seedDefaultUsers() {
+        const hasOwner = authState.users.some(function (u) {
+          return u.isOwner || String(u.contact || '').toLowerCase() === 'dono@zinpay.app';
+        });
+        if (!hasOwner) {
+          authState.users.unshift({
+            id: 'personal_owner',
+            name: 'Conta Pessoal ZinPay',
+            contact: 'dono@zinpay.app',
+            passwordHash: hashPass('dono123'),
+            status: 'active',
+            plan: 'Médio',
+            monthlyValue: 29.99,
+            expiresAt: '2099-12-31',
+            isOwner: true
+          });
+        }
+      }
+
+      function loadState() {
+        try {
+          const rawAuth = localStorage.getItem(AUTH_KEY);
+          if (rawAuth) {
+            const parsed = JSON.parse(rawAuth);
+            if (parsed && Array.isArray(parsed.users)) authState = parsed;
+          }
+        } catch (err) {}
+        seedDefaultUsers();
+        saveAuthState();
+
+        try {
+          const rawSettings = localStorage.getItem(SETTINGS_KEY);
+          if (rawSettings) {
+            const s = JSON.parse(rawSettings);
+            if (s) adminSettings = { pixKey: s.pixKey || 'pix@zinpay.app', whatsapp: s.whatsapp || '5583999990000' };
+          }
+        } catch (err) {}
+
+        try {
+          const rawSess = sessionStorage.getItem(SESSION_KEY);
+          session = rawSess ? JSON.parse(rawSess) : null;
+        } catch (err) {
+          session = null;
+        }
+      }
+
+      function saveAuthState() {
+        try { localStorage.setItem(AUTH_KEY, JSON.stringify(authState)); } catch (err) {}
+      }
+      function saveAdminSettings() {
+        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(adminSettings)); } catch (err) {}
+      }
+      function saveSession() {
+        try {
+          if (session) sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+          else sessionStorage.removeItem(SESSION_KEY);
+        } catch (err) {}
+      }
+
+      function loadUserData(userId) {
+        const fallback = createEmptyUserData();
+        try {
+          const raw = localStorage.getItem(DATA_PREFIX + userId);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            userData = {
+              transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+              goals: Array.isArray(parsed.goals) ? parsed.goals : [],
+              webhookUrl: typeof parsed.webhookUrl === 'string' ? parsed.webhookUrl : '',
+              chat: Array.isArray(parsed.chat) && parsed.chat.length > 0 ? parsed.chat : fallback.chat
+            };
+            return;
+          }
+        } catch (err) {}
+        userData = fallback;
+      }
+      function saveUserData() {
+        if (!session || !session.userId) return;
+        try { localStorage.setItem(DATA_PREFIX + session.userId, JSON.stringify(userData)); } catch (err) {}
+      }
+
+      // ==================== PLAN FEATURE ENFORCEMENT ====================
+      function getCurrentUser() {
+        if (!session) return null;
+        return authState.users.find(function (u) { return u.id === session.userId; }) || null;
+      }
+      function isMedioOrHigher() {
+        if (!session) return false;
+        if (session.role === 'admin') return true;
+        const user = getCurrentUser();
+        if (!user) return false;
+        if (user.isOwner || String(user.contact || '').toLowerCase() === 'dono@zinpay.app') return true;
+        const plan = String(user.plan || '').toLowerCase();
+        return plan === 'médio' || plan === 'medio' || plan === 'ilimitado';
+      }
+      function hasFeature(feature) {
+        if (isMedioOrHigher()) return true;
+        if (['unlimited_goals', 'voice', 'import', 'advanced_charts', 'backup', 'webhook'].indexOf(feature) !== -1) {
+          return false;
+        }
+        return true;
+      }
+      function showUpgradeModal(featureLabel) {
+        openModal({
+          title: '🔒 Recurso do Plano Médio',
+          message: featureLabel + ' é exclusivo do Plano Médio (R$ 29,99/mês). Fale com o administrador para fazer o upgrade.',
+          confirmText: 'Entendi',
+          bodyHTML: '<div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200"><strong>Plano Médio — R$ 29,99/mês:</strong><br/>Metas ilimitadas, voz, importação de extrato/comprovantes, gráficos avançados, Backup JSON e Webhook/Siri.</div>'
+        });
+      }
+      function updatePlanLocksUI() {
+        const isMedio = isMedioOrHigher();
+        document.querySelectorAll('[data-lock-badge]').forEach(function (badge) {
+          badge.classList.toggle('hidden', isMedio);
+        });
+        const badgeEl = el('goalsLimitBadge');
+        if (badgeEl) {
+          if (isMedio) {
+            badgeEl.textContent = 'Ilimitado';
+            badgeEl.className = 'rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300';
+          } else {
+            badgeEl.textContent = userData.goals.length + '/2 metas (Básico)';
+            badgeEl.className = 'rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-300';
+          }
+        }
+      }
+
+      // ==================== AUTH & NAVIGATION ====================
+      function showAuthScreen(mode) {
+        el('landingScreen').classList.add('hidden');
+        el('pendingScreen').classList.add('hidden');
+        el('pendingScreen').classList.remove('flex');
+        el('adminScreen').classList.add('hidden');
+        el('adminScreen').classList.remove('flex');
+        el('appScreen').classList.add('hidden');
+        el('appScreen').classList.remove('flex');
+        el('authScreen').classList.remove('hidden');
+        el('authScreen').classList.add('flex');
+        switchAuthTab(mode || 'login');
+      }
+
+      function showLandingScreen() {
+        el('authScreen').classList.add('hidden');
+        el('authScreen').classList.remove('flex');
+        el('pendingScreen').classList.add('hidden');
+        el('pendingScreen').classList.remove('flex');
+        el('adminScreen').classList.add('hidden');
+        el('adminScreen').classList.remove('flex');
+        el('appScreen').classList.add('hidden');
+        el('appScreen').classList.remove('flex');
+        el('landingScreen').classList.remove('hidden');
+      }
+
+      function setAuthBanner(msg, type) {
+        const b = el('authBanner');
+        if (!msg) { b.classList.add('hidden'); b.textContent = ''; return; }
+        b.textContent = msg;
+        b.className = 'mb-4 rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed ';
+        if (type === 'warn') b.className += 'border-amber-500/40 bg-amber-500/15 text-amber-200';
+        else if (type === 'info') b.className += 'border-blue-500/40 bg-blue-500/15 text-blue-200';
+        else b.className += 'border-red-500/40 bg-red-500/15 text-red-200';
+      }
+
+      function switchAuthTab(mode) {
+        setAuthBanner('');
+        const isLogin = mode === 'login';
+        el('loginForm').classList.toggle('hidden', !isLogin);
+        el('signupForm').classList.toggle('hidden', isLogin);
+        el('tabLoginBtn').className = isLogin
+          ? 'rounded-xl bg-gradient-to-r from-emerald-600 to-blue-600 py-2.5 text-sm font-semibold text-white shadow transition'
+          : 'rounded-xl py-2.5 text-sm font-semibold text-slate-400 transition hover:text-white';
+        el('tabSignupBtn').className = !isLogin
+          ? 'rounded-xl bg-gradient-to-r from-amber-500 to-emerald-600 py-2.5 text-sm font-semibold text-white shadow transition'
+          : 'rounded-xl py-2.5 text-sm font-semibold text-slate-400 transition hover:text-white';
+      }
+
+      function handleLogin(e) {
+        e.preventDefault();
+        setAuthBanner('');
+        const rawId = (el('loginIdentifier').value || '').trim();
+        const rawPass = (el('loginPassword').value || '').trim();
+
+        if (!rawId || !rawPass) {
+          setAuthBanner('Preencha usuário/e-mail e senha.', 'error');
+          return;
+        }
+
+        // Guaranteed Admin login
+        if (rawId.toLowerCase() === ADMIN_USER.toLowerCase() && rawPass === ADMIN_PASS) {
+          session = { role: 'admin', userId: 'personal_owner', viewMode: 'admin' };
+          saveSession();
+          renderScreen();
+          showToast('Bem-vindo ao Painel Admin do ZinPay!');
+          return;
+        }
+
+        const passHash = hashPass(rawPass);
+        const normalizedId = rawId.toLowerCase();
+        const digitsId = rawId.replace(/\D/g, '');
+
+        const user = authState.users.find(function (u) {
+          const c = String(u.contact || '').trim().toLowerCase();
+          const cDigits = c.replace(/\D/g, '');
+          return c === normalizedId || (digitsId.length >= 6 && cDigits === digitsId);
+        });
+
+        if (!user || user.passwordHash !== passHash) {
+          setAuthBanner('Usuário ou senha incorretos.', 'error');
+          return;
+        }
+
+        if (user.status === 'blocked') {
+          setAuthBanner('Sua conta está BLOQUEADA. Entre em contato com o administrador.', 'error');
+          return;
+        }
+
+        session = {
+          role: user.isOwner ? 'admin' : 'user',
+          userId: user.id,
+          viewMode: 'user'
+        };
+        saveSession();
+        renderScreen();
+      }
+
+      function handleSignup(e) {
+        e.preventDefault();
+        setAuthBanner('');
+        const name = (el('regName').value || '').trim();
+        const contact = (el('regContact').value || '').trim();
+        const pass = (el('regPassword').value || '').trim();
+
+        if (!name || !contact || pass.length < 4) {
+          setAuthBanner('Preencha todos os campos corretamente (senha mín. 4 caracteres).', 'error');
+          return;
+        }
+
+        const exists = authState.users.some(function (u) {
+          return String(u.contact || '').trim().toLowerCase() === contact.toLowerCase();
+        });
+        if (exists) {
+          setAuthBanner('Já existe uma conta cadastrada com este e-mail ou celular.', 'error');
+          return;
+        }
+
+        const newUser = {
+          id: 'usr_' + uid(),
+          name: name,
+          contact: contact,
+          passwordHash: hashPass(pass),
+          status: 'pending',
+          plan: 'A definir pelo admin',
+          monthlyValue: 0,
+          expiresAt: '',
+          isOwner: false
+        };
+        authState.users.unshift(newUser);
+        saveAuthState();
+        el('signupForm').reset();
+
+        // Log user directly into Pending Screen with Pix & WhatsApp
+        session = { role: 'user', userId: newUser.id, viewMode: 'user' };
+        saveSession();
+        renderScreen();
+        showToast('Cadastro criado! Finalize pelo Pix/WhatsApp para liberar.');
+      }
+
+      function logout() {
+        session = null;
+        saveSession();
+        el('loginForm').reset();
+        el('signupForm').reset();
+        showLandingScreen();
+      }
+
+      // ==================== PENDING / EXPIRED SCREEN ====================
+      function renderPendingScreen(user) {
+        const isExpired = user.status === 'active' && user.expiresAt && user.expiresAt < todayISO();
+        el('pendingStatusBadge').textContent = isExpired ? 'Plano Expirado' : 'Pendente de Ativação';
+        el('pendingTitle').textContent = isExpired ? 'Renove seu plano ZinPay' : 'Ative sua conta ZinPay';
+        el('pendingUserName').textContent = user.name;
+        el('pendingUserContact').textContent = user.contact;
+        el('pendingUserPlan').textContent = user.plan || 'A definir pelo admin';
+        el('pendingPixKey').textContent = adminSettings.pixKey || 'pix@zinpay.app';
+
+        const phone = String(adminSettings.whatsapp || '5583999990000').replace(/\D/g, '');
+        const msg = 'Olá! Fiz o cadastro no ZinPay (' + user.contact + ') e gostaria de ativar meu plano.';
+        el('pendingWhatsappLink').href = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(msg);
+      }
+
+      // ==================== ADMIN PANEL ====================
+      function getStatusBadgeHTML(user) {
+        if (user.status === 'active') {
+          if (user.expiresAt && user.expiresAt < todayISO()) {
+            return '<span class="rounded-full border border-orange-500/40 bg-orange-500/15 px-2.5 py-0.5 text-[10px] font-bold text-orange-300">Expirado</span>';
+          }
+          return '<span class="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">Ativo</span>';
+        }
+        if (user.status === 'blocked') {
+          return '<span class="rounded-full border border-red-500/40 bg-red-500/15 px-2.5 py-0.5 text-[10px] font-bold text-red-300">Bloqueado</span>';
+        }
+        return '<span class="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">Pendente</span>';
+      }
+
+      function renderAdminPanel() {
+        el('adminPixInput').value = adminSettings.pixKey || '';
+        el('adminWhatsappInput').value = adminSettings.whatsapp || '';
+
+        const users = authState.users;
+        const clients = users.filter(function (u) { return !u.isOwner; });
+        const activeCount = clients.filter(function (u) { return u.status === 'active'; }).length;
+        const pendingCount = clients.filter(function (u) { return u.status === 'pending'; }).length;
+        const mrr = clients
+          .filter(function (u) { return u.status === 'active'; })
+          .reduce(function (sum, u) { return sum + (Number(u.monthlyValue) || 0); }, 0);
+
+        el('adminStatTotal').textContent = String(users.length);
+        el('adminStatActive').textContent = String(activeCount);
+        el('adminStatPending').textContent = String(pendingCount);
+        el('adminStatMRR').textContent = formatBRL(mrr);
+
+        const q = (el('adminSearchInput').value || '').trim().toLowerCase();
+        const filtered = users.filter(function (u) {
+          if (!q) return true;
+          return String(u.name || '').toLowerCase().includes(q) || String(u.contact || '').toLowerCase().includes(q);
+        });
+
+        const tbody = el('adminUsersBody');
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Nenhum usuário encontrado.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = filtered.map(function (u) {
+          const actions = u.isOwner
+            ? '<span class="text-[11px] font-semibold text-emerald-400">Conta Principal (Médio)</span>'
+            : '<div class="flex flex-wrap gap-1.5">'
+              + (u.status !== 'active' ? `<button type="button" onclick="window.__zpAdmin('release','${u.id}')" class="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/25">Liberar (+30d)</button>` : '')
+              + `<button type="button" onclick="window.__zpAdmin('plan','${u.id}')" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-700">Alterar Plano</button>`
+              + `<button type="button" onclick="window.__zpAdmin('toggleBlock','${u.id}')" class="rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-300 hover:bg-amber-500/25">${u.status === 'blocked' ? 'Reativar' : 'Bloquear'}</button>`
+              + `<button type="button" onclick="window.__zpAdmin('delete','${u.id}')" class="rounded-lg border border-red-500/40 bg-red-500/15 px-2.5 py-1 text-[11px] font-semibold text-red-300 hover:bg-red-500/25">Excluir</button>`
+              + '</div>';
+
+          return `<tr class="hover:bg-slate-800/40">
+            <td class="px-4 py-3 font-semibold text-white">${escapeHTML(u.name)}</td>
+            <td class="px-4 py-3 text-slate-300">${escapeHTML(u.contact)}</td>
+            <td class="px-4 py-3">${getStatusBadgeHTML(u)}</td>
+            <td class="px-4 py-3 text-slate-200">${escapeHTML(u.plan)}</td>
+            <td class="px-4 py-3 font-semibold text-slate-200">${formatBRL(u.monthlyValue)}</td>
+            <td class="px-4 py-3 text-slate-300">${u.expiresAt ? formatDateBR(u.expiresAt) : '—'}</td>
+            <td class="px-4 py-3">${actions}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      function getPlanFeaturesHTML(planName) {
+        const preset = PLAN_PRESETS.find(function (p) { return p.name === planName; }) || PLAN_PRESETS[0];
+        return '<ul class="space-y-1 text-[11px] text-slate-300">' + preset.features.map(function (f) {
+          return '<li>' + escapeHTML(f) + '</li>';
+        }).join('') + '</ul>';
+      }
+
+      function buildPlanFormHTML(user) {
+        const curPlan = user.plan === 'Médio' ? 'Médio' : 'Básico';
+        const curVal = curPlan === 'Médio' ? 29.99 : 14.99;
+        const options = PLAN_PRESETS.map(function (p) {
+          const sel = curPlan === p.name ? 'selected' : '';
+          return `<option value="${escapeHTML(p.name)}|${p.price}" ${sel}>${escapeHTML(p.name)} — ${formatBRL(p.price)}/mês</option>`;
+        }).join('');
+        return `
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-slate-300">Selecione o Plano *</label>
+            <select id="admPresetSel" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white outline-none focus:border-emerald-500">${options}</select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="mb-1 block text-xs font-semibold text-slate-300">Plano</label>
+              <input id="admPlanName" type="text" readonly value="${escapeHTML(curPlan)}" class="w-full rounded-xl border border-slate-700 bg-slate-800/70 px-3 py-2 text-sm text-slate-200 outline-none" />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-semibold text-slate-300">Valor Mensal (R$)</label>
+              <input id="admPlanPrice" type="number" step="0.01" min="0" readonly value="${curVal.toFixed(2)}" class="w-full rounded-xl border border-slate-700 bg-slate-800/70 px-3 py-2 text-sm text-slate-200 outline-none" />
+            </div>
+          </div>
+          <div class="rounded-xl border border-slate-700 bg-slate-950/80 p-3">
+            <div class="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-400">Recursos incluídos</div>
+            <div id="admPlanFeaturesBox">${getPlanFeaturesHTML(curPlan)}</div>
+          </div>
+        `;
+      }
+
+      function bindPresetChange() {
+        const sel = el('admPresetSel');
+        if (!sel) return;
+        sel.addEventListener('change', function () {
+          const parts = sel.value.split('|');
+          if (el('admPlanName')) el('admPlanName').value = parts[0];
+          if (el('admPlanPrice')) el('admPlanPrice').value = Number(parts[1]).toFixed(2);
+          if (el('admPlanFeaturesBox')) el('admPlanFeaturesBox').innerHTML = getPlanFeaturesHTML(parts[0]);
+        });
+      }
+
+      window.__zpAdmin = function (action, userId) {
+        const user = authState.users.find(function (u) { return u.id === userId; });
+        if (!user) return;
+        if (action === 'release') {
+          openModal({
+            title: 'Liberar Acesso (+30 dias)',
+            message: 'Defina o plano e valor mensal para ' + user.name + ':',
+            bodyHTML: buildPlanFormHTML(user),
+            confirmText: 'Liberar Acesso',
+            onConfirm: function () {
+              const pName = (el('admPlanName').value || '').trim();
+              const exp = new Date();
+              exp.setDate(exp.getDate() + 30);
+              user.plan = pName;
+              user.monthlyValue = Math.max(0, parseFloat(el('admPlanPrice').value) || 0);
+              user.status = 'active';
+              user.expiresAt = exp.toISOString().split('T')[0];
+              saveAuthState();
+              renderAdminPanel();
+              showToast('Acesso liberado por 30 dias para ' + user.name + '!');
+            }
+          });
+          bindPresetChange();
+        } else if (action === 'plan') {
+          openModal({
+            title: 'Alterar Plano — ' + user.name,
+            message: 'Atualize o plano e valor mensal:',
+            bodyHTML: buildPlanFormHTML(user),
+            confirmText: 'Salvar Plano',
+            onConfirm: function () {
+              user.plan = (el('admPlanName').value || '').trim();
+              user.monthlyValue = Math.max(0, parseFloat(el('admPlanPrice').value) || 0);
+              saveAuthState();
+              renderAdminPanel();
+              showToast('Plano atualizado!');
+            }
+          });
+          bindPresetChange();
+        } else if (action === 'toggleBlock') {
+          user.status = user.status === 'blocked' ? 'active' : 'blocked';
+          saveAuthState();
+          renderAdminPanel();
+          showToast(user.status === 'blocked' ? 'Usuário bloqueado.' : 'Usuário reativado.', 'info');
+        } else if (action === 'delete') {
+          openModal({
+            title: 'Excluir Usuário',
+            message: 'Tem certeza que deseja excluir permanentemente ' + user.name + '?',
+            confirmText: 'Excluir',
+            onConfirm: function () {
+              authState.users = authState.users.filter(function (u) { return u.id !== userId; });
+              saveAuthState();
+              renderAdminPanel();
+              showToast('Usuário excluído.', 'info');
+            }
+          });
+        }
+      };
+
+      // ==================== FINANCIAL LOGIC ====================
+      function getTotals() {
+        const curMonth = currentMonthISO();
+        let totalInc = 0, totalExp = 0, monthInc = 0, monthExp = 0;
+        userData.transactions.forEach(function (tx) {
+          const val = Number(tx.amount) || 0;
+          const isMonth = tx.date && tx.date.startsWith(curMonth);
+          if (tx.type === 'income') { totalInc += val; if (isMonth) monthInc += val; }
+          else { totalExp += val; if (isMonth) monthExp += val; }
+        });
+        const balance = totalInc - totalExp;
+        const savingsRate = monthInc > 0 ? Math.round(((monthInc - monthExp) / monthInc) * 100) : 0;
+        return { balance: balance, monthInc: monthInc, monthExp: monthExp, savingsRate: savingsRate };
+      }
+
+      function renderDashboard() {
+        const t = getTotals();
+        el('headerBalance').textContent = formatBRL(t.balance);
+        el('kpiBalance').textContent = formatBRL(t.balance);
+        el('kpiIncome').textContent = formatBRL(t.monthInc);
+        el('kpiExpense').textContent = formatBRL(t.monthExp);
+        el('kpiSavings').textContent = t.savingsRate + '%';
+
+        const canSeeCharts = hasFeature('advanced_charts');
+        el('advancedChartsGrid').classList.toggle('hidden', !canSeeCharts);
+        el('advancedChartsLock').classList.toggle('hidden', canSeeCharts);
+        if (!canSeeCharts || typeof Chart === 'undefined') return;
+
+        const months = [];
+        const now = new Date();
+        for (let i = 5; i >= 0; i--) {
+          const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+          months.push(d.toISOString().slice(0, 7));
+        }
+        const incData = months.map(function (m) {
+          return userData.transactions.filter(function (tx) { return tx.type === 'income' && tx.date.startsWith(m); }).reduce(function (s, tx) { return s + Number(tx.amount || 0); }, 0);
+        });
+        const expData = months.map(function (m) {
+          return userData.transactions.filter(function (tx) { return tx.type === 'expense' && tx.date.startsWith(m); }).reduce(function (s, tx) { return s + Number(tx.amount || 0); }, 0);
+        });
+
+        if (barChartInstance) barChartInstance.destroy();
+        barChartInstance = new Chart(el('barChart').getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: months,
+            datasets: [
+              { label: 'Receitas', data: incData, backgroundColor: '#10b981', borderRadius: 6 },
+              { label: 'Despesas', data: expData, backgroundColor: '#ef4444', borderRadius: 6 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#cbd5e1' } } },
+            scales: { x: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } }, y: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } } }
+          }
+        });
+
+        const catMap = {};
+        userData.transactions.filter(function (tx) { return tx.type === 'expense'; }).forEach(function (tx) {
+          catMap[tx.category] = (catMap[tx.category] || 0) + Number(tx.amount || 0);
+        });
+        const labels = Object.keys(catMap);
+        const values = Object.values(catMap);
+        if (doughnutChartInstance) doughnutChartInstance.destroy();
+        if (!labels.length) el('doughnutEmpty').classList.remove('hidden');
+        else {
+          el('doughnutEmpty').classList.add('hidden');
+          doughnutChartInstance = new Chart(el('doughnutChart').getContext('2d'), {
+            type: 'doughnut',
+            data: { labels: labels, datasets: [{ data: values, backgroundColor: ['#f97316', '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6', '#10b981', '#64748b'], borderWidth: 0 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: '#cbd5e1', font: { size: 11 } } } } }
+          });
+        }
+      }
+
+      function parseAmount(text) {
+        const cleaned = String(text || '').replace(/r\$\s*/gi, '').replace(/\breais?\b/gi, '');
+        const br = cleaned.match(/(\d{1,3}(?:\.\d{3})*,\d{1,2})/);
+        if (br) return parseFloat(br[1].replace(/\./g, '').replace(',', '.'));
+        const comma = cleaned.match(/(\d+,\d{1,2})/);
+        if (comma) return parseFloat(comma[1].replace(',', '.'));
+        const dot = cleaned.match(/(\d+\.\d{1,2})/);
+        if (dot) return parseFloat(dot[1]);
+        const num = cleaned.match(/(\d+)/);
+        return num ? parseFloat(num[1]) : null;
+      }
+
+      function guessCategory(text, type) {
+        if (type === 'income') return 'Salário/Receita';
+        const t = String(text || '').toLowerCase();
+        if (/mercado|almo[cç]o|jantar|lanche|ifood|caf[eé]|comida|padaria/.test(t)) return 'Alimentação';
+        if (/aluguel|luz|energia|[aá]gua|internet|g[aá]s|casa/.test(t)) return 'Moradia';
+        if (/uber|99|gasolina|[oô]nibus|carro|moto|passagem/.test(t)) return 'Transporte';
+        if (/cinema|jogo|bar|lazer|viagem|show/.test(t)) return 'Lazer';
+        if (/farm[aá]cia|rem[eé]dio|m[eé]dico|sa[uú]de|academia/.test(t)) return 'Saúde';
+        return 'Outros';
+      }
+
+      function addChatMessage(sender, text) {
+        userData.chat.push({ sender: sender, text: text, time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) });
+        if (userData.chat.length > 80) userData.chat = userData.chat.slice(-80);
+        saveUserData();
+        renderChat();
+      }
+
+      function processChatMessage(rawText) {
+        const text = String(rawText || '').trim();
+        if (!text) return;
+        addChatMessage('user', text);
+        const low = text.toLowerCase();
+        const totals = getTotals();
+
+        if (/desfazer|apagar\s+[uú]ltim/.test(low)) {
+          if (!userData.transactions.length) { addChatMessage('bot', 'Não há lançamentos para desfazer.'); return; }
+          const removed = userData.transactions.shift();
+          saveUserData();
+          refreshAllFinancialUI();
+          addChatMessage('bot', `🗑️ Desfeito: **${removed.desc}** (${formatBRL(removed.amount)}). Novo saldo: **${formatBRL(getTotals().balance)}**.`);
+          return;
+        }
+        if (/^(saldo|resumo)\b/.test(low)) {
+          addChatMessage('bot', `📊 Seu saldo atual é **${formatBRL(totals.balance)}**. Receitas do mês: **${formatBRL(totals.monthInc)}** | Despesas do mês: **${formatBRL(totals.monthExp)}** | Economia: **${totals.savingsRate}%**.`);
+          return;
+        }
+        const amount = parseAmount(text);
+        if (amount && amount > 0) {
+          const isIncome = /\b(recebi|ganhei|sal[aá]rio|entrada|entrou|pix recebido|vendi)\b/.test(low);
+          const type = isIncome ? 'income' : 'expense';
+          const category = guessCategory(text, type);
+          let desc = text.replace(/r\$\s*/gi, '').replace(/\d{1,3}(?:\.\d{3})*,\d{1,2}|\d+[.,]\d{1,2}|\d+/g, '').replace(/\b(gastei|paguei|comprei|recebi|ganhei|entrou|no|na|de|do|da|em|com|por|para|pra|reais|real)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+          desc = desc ? desc.charAt(0).toUpperCase() + desc.slice(1) : (isIncome ? 'Receita' : 'Despesa');
+          const tx = { id: 'tx_' + uid(), type: type, desc: desc, amount: amount, category: category, date: todayISO() };
+          userData.transactions.unshift(tx);
+          saveUserData();
+          refreshAllFinancialUI();
+          triggerWebhook(tx);
+          addChatMessage('bot', `${isIncome ? '✅ Receita' : '💸 Despesa'} registrada: **${desc}** (${category}) — **${formatBRL(amount)}**. Saldo atual: **${formatBRL(getTotals().balance)}**.`);
+          return;
+        }
+        addChatMessage('bot', 'Não identifiquei um valor. Tente *"Gastei 50 no mercado"*, *"Recebi 2000 de salário"*, *"saldo"* ou *"desfazer"*.');
+      }
+
+      function renderChat() {
+        const box = el('chatMessages');
+        box.innerHTML = userData.chat.map(function (m) {
+          const formatted = escapeHTML(m.text).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\*(.*?)\*/g, '<em>$1</em>');
+          const align = m.sender === 'user' ? 'items-end' : 'items-start';
+          const bubble = m.sender === 'user'
+            ? 'rounded-2xl rounded-tr-sm bg-gradient-to-r from-emerald-600 to-blue-600 text-white'
+            : 'rounded-2xl rounded-tl-sm border border-slate-700 bg-slate-800 text-slate-100';
+          return `<div class="flex flex-col ${align}"><div class="max-w-[85%] px-4 py-2.5 text-xs leading-relaxed ${bubble}">${formatted}</div><span class="mt-1 text-[10px] text-slate-500">${escapeHTML(m.time || '')}</span></div>`;
+        }).join('');
+        box.scrollTop = box.scrollHeight;
+
+        el('chatRecentList').innerHTML = userData.transactions.slice(0, 5).map(function (tx) {
+          return `<div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2"><span class="truncate text-slate-200">${escapeHTML(tx.desc)}</span><strong class="whitespace-nowrap ${tx.type === 'income' ? 'text-emerald-400' : 'text-red-400'}">${tx.type === 'income' ? '+' : '-'}${formatBRL(tx.amount)}</strong></div>`;
+        }).join('') || '<div class="text-slate-500">Nenhuma transação ainda.</div>';
+      }
+
+      function importStatementText(rawText) {
+        const lines = String(rawText || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+        let added = 0;
+        lines.forEach(function (line) {
+          const amount = parseAmount(line);
+          if (!amount || amount <= 0) return;
+          const isIncome = /\b(recebi|entrada|entrou|pix recebido|sal[aá]rio|cr[eé]dito|\+)\b/i.test(line) && !/\b(enviei|pix enviado|pagamento|d[eé]bito|-)\b/i.test(line);
+          const type = isIncome ? 'income' : 'expense';
+          const desc = line.replace(/r\$\s*/gi, '').replace(/\d{1,3}(?:\.\d{3})*,\d{1,2}|\d+[.,]\d{1,2}|\d+/g, '').trim().slice(0, 60) || (isIncome ? 'Entrada extrato' : 'Saída extrato');
+          userData.transactions.unshift({ id: 'tx_' + uid(), type: type, desc: desc, amount: amount, category: guessCategory(line, type), date: todayISO() });
+          added++;
+        });
+        if (added > 0) {
+          saveUserData();
+          refreshAllFinancialUI();
+          addChatMessage('bot', `📄 Importei **${added}** lançamento(s) do extrato.`);
+          showToast(added + ' lançamento(s) importado(s)!');
+        } else showToast('Nenhum valor válido encontrado no extrato.', 'error');
+      }
+
+      function handleReceiptFile(file) {
+        if (!file) return;
+        openModal({
+          title: 'Comprovante: ' + file.name,
+          message: 'Informe os dados do comprovante para registrar:',
+          confirmText: 'Registrar',
+          bodyHTML: `<select id="recType" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"><option value="expense">Despesa / Pagamento</option><option value="income">Receita / Pix Recebido</option></select><input id="recDesc" type="text" value="Comprovante Pix" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" /><input id="recAmount" type="number" step="0.01" min="0.01" placeholder="Valor (R$)" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" />`,
+          onConfirm: function () {
+            const amt = parseFloat(el('recAmount').value);
+            if (!(amt > 0)) { showToast('Informe um valor válido.', 'error'); return false; }
+            const type = el('recType').value;
+            const desc = (el('recDesc').value || 'Comprovante').trim();
+            const tx = { id: 'tx_' + uid(), type: type, desc: desc, amount: amt, category: guessCategory(desc, type), date: todayISO() };
+            userData.transactions.unshift(tx);
+            saveUserData();
+            refreshAllFinancialUI();
+            triggerWebhook(tx);
+            addChatMessage('bot', `🖼️ Comprovante registrado: **${desc}** — **${formatBRL(amt)}**.`);
+            showToast('Comprovante registrado!');
+          }
+        });
+      }
+
+      function setupVoiceRecognition() {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) return;
+        recognition = new SpeechRec();
+        recognition.lang = 'pt-BR';
+        recognition.interimResults = false;
+        recognition.onstart = function () { isListening = true; el('voiceBtn').classList.add('mic-listening'); el('voiceStatusText').textContent = 'Ouvindo... fale agora'; };
+        recognition.onend = function () { isListening = false; el('voiceBtn').classList.remove('mic-listening'); el('voiceStatusText').textContent = 'Online • Envie mensagens naturais para lançar finanças'; };
+        recognition.onresult = function (ev) {
+          const transcript = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
+          if (transcript) processChatMessage(transcript);
+        };
+      }
+
+      function renderTransactions() {
+        const q = (el('txSearchInput').value || '').trim().toLowerCase();
+        const typeF = el('txTypeFilter').value;
+        const catF = el('txCategoryFilter').value;
+        const rows = userData.transactions.filter(function (tx) {
+          if (typeF !== 'all' && tx.type !== typeF) return false;
+          if (catF !== 'all' && tx.category !== catF) return false;
+          if (q && !String(tx.desc || '').toLowerCase().includes(q)) return false;
+          return true;
+        });
+        el('txTableBody').innerHTML = rows.map(function (tx) {
+          return `<tr class="hover:bg-slate-800/40"><td class="whitespace-nowrap px-4 py-3 text-slate-400">${formatDateBR(tx.date)}</td><td class="px-4 py-3 font-semibold text-white">${escapeHTML(tx.desc)}</td><td class="px-4 py-3"><span class="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[10px] text-slate-300">${escapeHTML(tx.category)}</span></td><td class="whitespace-nowrap px-4 py-3 text-right font-bold ${tx.type === 'income' ? 'text-emerald-400' : 'text-red-400'}">${tx.type === 'income' ? '+' : '-'}${formatBRL(tx.amount)}</td><td class="px-4 py-3 text-center"><button type="button" onclick="window.__zpDeleteTx('${tx.id}')" class="rounded-lg border border-red-500/40 bg-red-500/15 px-2.5 py-1 text-[10px] font-bold text-red-300 hover:bg-red-500/25">Excluir</button></td></tr>`;
+        }).join('') || '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">Nenhuma transação encontrada.</td></tr>';
+      }
+
+      window.__zpDeleteTx = function (id) {
+        userData.transactions = userData.transactions.filter(function (tx) { return tx.id !== id; });
+        saveUserData();
+        refreshAllFinancialUI();
+        showToast('Transação excluída.', 'info');
+      };
+
+      function openAddTransactionModal() {
+        const catOptions = CATEGORIES.map(function (c) { return `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`; }).join('');
+        openModal({
+          title: 'Nova Transação Manual',
+          message: 'Adicione uma receita ou despesa manualmente:',
+          confirmText: 'Salvar',
+          bodyHTML: `<div class="grid grid-cols-2 gap-2"><select id="mTxType" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"><option value="expense">Despesa</option><option value="income">Receita</option></select><input id="mTxDate" type="date" value="${todayISO()}" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" /></div><input id="mTxDesc" type="text" placeholder="Descrição (ex: Mercado, Salário)" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" /><div class="grid grid-cols-2 gap-2"><input id="mTxAmount" type="number" step="0.01" min="0.01" placeholder="Valor (R$)" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" /><select id="mTxCat" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white">${catOptions}</select></div>`,
+          onConfirm: function () {
+            const desc = (el('mTxDesc').value || '').trim();
+            const amount = parseFloat(el('mTxAmount').value);
+            if (!desc || !(amount > 0)) { showToast('Informe descrição e valor válidos.', 'error'); return false; }
+            const tx = { id: 'tx_' + uid(), type: el('mTxType').value, desc: desc, amount: amount, category: el('mTxCat').value, date: el('mTxDate').value || todayISO() };
+            userData.transactions.unshift(tx);
+            saveUserData();
+            refreshAllFinancialUI();
+            triggerWebhook(tx);
+            showToast('Transação salva!');
+          }
+        });
+      }
+
+      function renderGoals() {
+        el('goalsList').innerHTML = userData.goals.map(function (g) {
+          const pct = Math.min(100, Math.round((Number(g.current || 0) / Number(g.target || 1)) * 100));
+          return `<div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4"><div class="mb-2 flex items-center justify-between gap-2"><strong class="text-sm text-white">${escapeHTML(g.name)}</strong><button type="button" onclick="window.__zpDepositGoal('${g.id}')" class="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/25">+ Aportar</button></div><div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-800"><div class="h-full rounded-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-all" style="width:${pct}%"></div></div><div class="mt-2 flex justify-between text-[11px] text-slate-400"><span>${formatBRL(g.current)} de ${formatBRL(g.target)}</span><span class="font-bold text-emerald-400">${pct}%</span></div></div>`;
+        }).join('') || '<div class="text-xs text-slate-500">Nenhuma meta criada ainda.</div>';
+        updatePlanLocksUI();
+      }
+
+      window.__zpDepositGoal = function (goalId) {
+        const goal = userData.goals.find(function (g) { return g.id === goalId; });
+        if (!goal) return;
+        openModal({
+          title: 'Aportar em ' + goal.name,
+          message: 'Quanto deseja adicionar a esta meta?',
+          confirmText: 'Adicionar',
+          bodyHTML: '<input id="goalDepVal" type="number" step="0.01" min="0.01" placeholder="100.00" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" />',
+          onConfirm: function () {
+            const val = parseFloat(el('goalDepVal').value);
+            if (!(val > 0)) { showToast('Informe um valor válido.', 'error'); return false; }
+            goal.current = Number(goal.current || 0) + val;
+            saveUserData();
+            renderGoals();
+            showToast('Aporte registrado na meta!');
+          }
+        });
+      };
+
+      function triggerWebhook(tx) {
+        if (!hasFeature('webhook')) return;
+        const url = (userData.webhookUrl || '').trim();
+        if (!url) return;
+        try {
+          fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(tx) }).catch(function () {});
+        } catch (err) {}
+      }
+
+      function processUrlCmd() {
+        try {
+          const params = new URLSearchParams(window.location.search || '');
+          const cmd = params.get('cmd');
+          if (!cmd) return;
+          if (window.history && window.history.replaceState) window.history.replaceState({}, document.title, window.location.pathname);
+          if (!hasFeature('webhook')) { showToast('Comando via URL/Siri é exclusivo do Plano Médio.', 'info'); return; }
+          processChatMessage(cmd);
+        } catch (err) {}
+      }
+
+      function refreshAllFinancialUI() {
+        renderDashboard();
+        renderChat();
+        renderTransactions();
+        renderGoals();
+        updatePlanLocksUI();
+        el('webhookUrlInput').value = userData.webhookUrl || '';
+      }
+
+      function switchAppTab(tabName) {
+        document.querySelectorAll('.app-tab').forEach(function (btn) {
+          const active = btn.dataset.tab === tabName;
+          btn.className = active
+            ? 'app-tab whitespace-nowrap rounded-xl border border-emerald-500/50 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-200 transition'
+            : 'app-tab whitespace-nowrap rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:bg-slate-700';
+        });
+        document.querySelectorAll('.app-panel').forEach(function (panel) { panel.classList.add('hidden'); });
+        const target = el('panel-' + tabName);
+        if (target) target.classList.remove('hidden');
+        if (tabName === 'dashboard') renderDashboard();
+      }
+
+      function renderScreen() {
+        if (!session) {
+          showLandingScreen();
+          return;
+        }
+
+        if (session.role === 'admin' && session.viewMode === 'admin') {
+          el('landingScreen').classList.add('hidden');
+          el('authScreen').classList.add('hidden');
+          el('authScreen').classList.remove('flex');
+          el('pendingScreen').classList.add('hidden');
+          el('pendingScreen').classList.remove('flex');
+          el('appScreen').classList.add('hidden');
+          el('appScreen').classList.remove('flex');
+          el('adminScreen').classList.remove('hidden');
+          el('adminScreen').classList.add('flex');
+          renderAdminPanel();
+          return;
+        }
+
+        const currentUser = getCurrentUser();
+        if (!currentUser) {
+          session = null;
+          saveSession();
+          showLandingScreen();
+          return;
+        }
+
+        const isExpired = currentUser.status === 'active' && currentUser.expiresAt && currentUser.expiresAt < todayISO();
+        if (!currentUser.isOwner && session.role !== 'admin' && (currentUser.status === 'pending' || isExpired)) {
+          el('landingScreen').classList.add('hidden');
+          el('authScreen').classList.add('hidden');
+          el('authScreen').classList.remove('flex');
+          el('adminScreen').classList.add('hidden');
+          el('adminScreen').classList.remove('flex');
+          el('appScreen').classList.add('hidden');
+          el('appScreen').classList.remove('flex');
+          el('pendingScreen').classList.remove('hidden');
+          el('pendingScreen').classList.add('flex');
+          renderPendingScreen(currentUser);
+          return;
+        }
+
+        loadUserData(currentUser.id);
+        el('landingScreen').classList.add('hidden');
+        el('authScreen').classList.add('hidden');
+        el('authScreen').classList.remove('flex');
+        el('pendingScreen').classList.add('hidden');
+        el('pendingScreen').classList.remove('flex');
+        el('adminScreen').classList.add('hidden');
+        el('adminScreen').classList.remove('flex');
+        el('appScreen').classList.remove('hidden');
+        el('appScreen').classList.add('flex');
+
+        const isMedio = isMedioOrHigher();
+        el('appPlanBadge').textContent = isMedio ? 'Médio' : (currentUser.plan || 'Básico');
+        el('appPlanBadge').className = isMedio
+          ? 'rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300'
+          : 'rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-300';
+        el('appUserSub').textContent = currentUser.name + ' • ' + currentUser.contact;
+        el('backToAdminBtn').classList.toggle('hidden', session.role !== 'admin');
+
+        refreshAllFinancialUI();
+        processUrlCmd();
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        el('modalCloseX').addEventListener('click', closeModal);
+        el('modalCancelBtn').addEventListener('click', closeModal);
+        el('modalConfirmBtn').addEventListener('click', function () {
+          const result = modalOnConfirm ? modalOnConfirm() : true;
+          if (result !== false) closeModal();
+        });
+
+        // Landing Page CTAs
+        el('landingLoginBtn').addEventListener('click', function () { showAuthScreen('login'); });
+        el('heroLoginBtn').addEventListener('click', function () { showAuthScreen('login'); });
+        el('landingSignupBtn').addEventListener('click', function () { showAuthScreen('signup'); });
+        el('heroSignupBtn').addEventListener('click', function () { showAuthScreen('signup'); });
+        el('tableSignupBtn').addEventListener('click', function () { showAuthScreen('signup'); });
+        el('backToLandingBtn').addEventListener('click', showLandingScreen);
+
+        // Auth
+        el('tabLoginBtn').addEventListener('click', function () { switchAuthTab('login'); });
+        el('tabSignupBtn').addEventListener('click', function () { switchAuthTab('signup'); });
+        el('loginForm').addEventListener('submit', handleLogin);
+        el('signupForm').addEventListener('submit', handleSignup);
+
+        // Pending Screen
+        el('copyPixBtn').addEventListener('click', function () {
+          copyTextSafe(adminSettings.pixKey || 'pix@zinpay.app', 'Chave Pix copiada!');
+        });
+        el('pendingLogoutBtn').addEventListener('click', logout);
+
+        // Admin
+        el('adminLogoutBtn').addEventListener('click', logout);
+        el('adminSearchInput').addEventListener('input', renderAdminPanel);
+        el('savePaymentSettingsBtn').addEventListener('click', function () {
+          adminSettings.pixKey = (el('adminPixInput').value || '').trim() || 'pix@zinpay.app';
+          adminSettings.whatsapp = (el('adminWhatsappInput').value || '').replace(/\D/g, '') || '5583999990000';
+          saveAdminSettings();
+          showToast('Chave Pix e WhatsApp atualizados!');
+        });
+        el('adminToPersonalBtn').addEventListener('click', function () {
+          if (!session) return;
+          session.viewMode = 'user';
+          session.userId = 'personal_owner';
+          saveSession();
+          renderScreen();
+        });
+
+        // App
+        el('appLogoutBtn').addEventListener('click', logout);
+        el('settingsLogoutBtn').addEventListener('click', logout);
+        el('backToAdminBtn').addEventListener('click', function () {
+          if (!session || session.role !== 'admin') return;
+          session.viewMode = 'admin';
+          saveSession();
+          renderScreen();
+        });
+        document.querySelectorAll('.app-tab').forEach(function (btn) {
+          btn.addEventListener('click', function () { switchAppTab(btn.dataset.tab); });
+        });
+        el('upgradeFromChartsBtn').addEventListener('click', function () {
+          showUpgradeModal('Gráficos avançados (comparativo 6 meses e categorias)');
+        });
+
+        // Chat
+        el('chatForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const val = el('chatInput').value;
+          el('chatInput').value = '';
+          processChatMessage(val);
+        });
+        document.querySelectorAll('.quick-chip').forEach(function (chip) {
+          chip.addEventListener('click', function () { processChatMessage(chip.dataset.quick); });
+        });
+        el('voiceBtn').addEventListener('click', function () {
+          if (!hasFeature('voice')) { showUpgradeModal('Comando de voz (🎤)'); return; }
+          if (!recognition) { showToast('Reconhecimento de voz não suportado neste navegador.', 'info'); return; }
+          if (isListening) recognition.stop(); else recognition.start();
+        });
+
+        function triggerStatementImport() {
+          if (!hasFeature('import')) { showUpgradeModal('Importação de extrato (📄)'); return; }
+          el('statementFileInput').click();
+        }
+        function triggerReceiptImport() {
+          if (!hasFeature('import')) { showUpgradeModal('Importação de comprovantes (🖼️)'); return; }
+          el('receiptFileInput').click();
+        }
+        el('chatImportStatementBtn').addEventListener('click', triggerStatementImport);
+        el('txImportStatementBtn').addEventListener('click', triggerStatementImport);
+        el('chatImportReceiptBtn').addEventListener('click', triggerReceiptImport);
+        el('txImportReceiptBtn').addEventListener('click', triggerReceiptImport);
+        el('statementFileInput').addEventListener('change', function (e) {
+          const f = e.target.files[0]; if (!f) return;
+          const r = new FileReader(); r.onload = function (ev) { importStatementText(ev.target.result); }; r.readAsText(f); e.target.value = '';
+        });
+        el('receiptFileInput').addEventListener('change', function (e) {
+          const f = e.target.files[0]; if (f) handleReceiptFile(f); e.target.value = '';
+        });
+
+        // Transactions
+        el('openAddTxModalBtn').addEventListener('click', openAddTransactionModal);
+        el('txSearchInput').addEventListener('input', renderTransactions);
+        el('txTypeFilter').addEventListener('change', renderTransactions);
+        el('txCategoryFilter').addEventListener('change', renderTransactions);
+        el('exportCsvBtn').addEventListener('click', function () {
+          const rows = ['Data;Tipo;Descricao;Categoria;Valor'].concat(userData.transactions.map(function (tx) {
+            return [formatDateBR(tx.date), tx.type === 'income' ? 'Receita' : 'Despesa', '"' + String(tx.desc || '').replace(/"/g, '""') + '"', '"' + String(tx.category || '').replace(/"/g, '""') + '"', Number(tx.amount || 0).toFixed(2).replace('.', ',')].join(';');
+          }));
+          const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+          const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'zinpay_transacoes_' + todayISO() + '.csv'; a.click();
+          showToast('CSV exportado!');
+        });
+
+        // Goals
+        el('goalForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (!hasFeature('unlimited_goals') && userData.goals.length >= 2) {
+            showUpgradeModal('Mais de 2 metas (Metas e Orçamentos ilimitados)');
+            return;
+          }
+          const name = (el('goalNameInput').value || '').trim();
+          const target = parseFloat(el('goalTargetInput').value);
+          const current = Math.max(0, parseFloat(el('goalInitialInput').value) || 0);
+          if (!name || !(target > 0)) return;
+          userData.goals.push({ id: 'g_' + uid(), name: name, target: target, current: current });
+          saveUserData();
+          el('goalForm').reset();
+          renderGoals();
+          showToast('Meta criada!');
+        });
+
+        // Settings
+        el('saveWebhookBtn').addEventListener('click', function () {
+          if (!hasFeature('webhook')) { showUpgradeModal('Webhook & Siri (?cmd=...)'); return; }
+          userData.webhookUrl = (el('webhookUrlInput').value || '').trim();
+          saveUserData();
+          showToast('Webhook salvo com sucesso!');
+        });
+        el('copySiriUrlBtn').addEventListener('click', function () {
+          if (!hasFeature('webhook')) { showUpgradeModal('Webhook & Siri (?cmd=...)'); return; }
+          const base = window.location.href.split('?')[0].split('#')[0] || 'zinpay.html';
+          copyTextSafe(base + '?cmd=gastei+20', 'URL da Siri copiada!');
+        });
+        el('exportJsonBtn').addEventListener('click', function () {
+          if (!hasFeature('backup')) { showUpgradeModal('Backup JSON (exportar/importar)'); return; }
+          const blob = new Blob([JSON.stringify(userData, null, 2)], { type: 'application/json' });
+          const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'zinpay_backup_' + todayISO() + '.json'; a.click();
+          showToast('Backup JSON exportado!');
+        });
+        el('importJsonBtn').addEventListener('click', function () {
+          if (!hasFeature('backup')) { showUpgradeModal('Backup JSON (exportar/importar)'); return; }
+          el('importJsonInput').click();
+        });
+        el('importJsonInput').addEventListener('change', function (e) {
+          const f = e.target.files[0]; if (!f) return;
+          const r = new FileReader();
+          r.onload = function (ev) {
+            try {
+              const p = JSON.parse(ev.target.result);
+              if (p && Array.isArray(p.transactions)) {
+                userData = { transactions: p.transactions, goals: Array.isArray(p.goals) ? p.goals : [], webhookUrl: typeof p.webhookUrl === 'string' ? p.webhookUrl : '', chat: Array.isArray(p.chat) ? p.chat : createEmptyUserData().chat };
+                saveUserData();
+                refreshAllFinancialUI();
+                showToast('Backup restaurado com sucesso!');
+              } else showToast('Arquivo JSON inválido.', 'error');
+            } catch (err) { showToast('Erro ao ler JSON.', 'error'); }
+          };
+          r.readAsText(f); e.target.value = '';
+        });
+
+        setupVoiceRecognition();
+        loadState();
+        renderScreen();
+      });
+    })();
+  </script>
+</body>
+</html>
