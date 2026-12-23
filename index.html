@@ -1,18 +1,662 @@
+<!--
+================================================================================
+ZinPay v3.5 — Estrutura modular para GitHub
+================================================================================
+-->
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ZinPay</title>
-
-  <!-- Mantém aqui os teus CDNs / fontes -->
-  <link rel="stylesheet" href="./estilo.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ZinPay" />
+  <link id="zpManifestLink" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22ZinPay%22%7D" />
+  <title>ZinPay — Assistente Financeiro Inteligente</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial, sans-serif' font-size='36' font-weight='800' fill='white'%3EZ%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    try {
+      if (window.tailwind) {
+        tailwind.config = {
+          darkMode: 'class',
+          theme: {
+            extend: {
+              fontFamily: { sans: ['Inter', 'sans-serif'] },
+              colors: { slate: { 850: '#151e2e', 950: '#0b1120' } }
+            }
+          }
+        };
+      }
+    } catch (e) {}
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script>
+    try {
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+      }
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="./css/styles.css" />
 </head>
-<body>
-  <!-- Cola aqui o HTML da interface (Landing, Auth, Pending, Admin, App Financeiro) -->
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
 
-  <script type="module" src="./firebase-bridge.js"></script>
-  <script defer src="./app.js"></script>
-  <script defer src="./pwa-lgpd.js"></script>
-</body>
-</html>
+  <div id="toast" class="fixed bottom-5 right-5 z-[100] hidden max-w-sm rounded-xl border border-emerald-500/40 bg-emerald-950/95 px-4 py-3 text-sm font-medium text-emerald-100 shadow-2xl backdrop-blur transition-all"></div>
+
+  <div id="modalBackdrop" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-2xl rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="mb-3 flex items-center justify-between">
+        <h3 id="modalTitle" class="text-lg font-bold text-white">Confirmar</h3>
+        <button id="modalCloseX" type="button" class="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white">&times;</button>
+      </div>
+      <p id="modalMessage" class="mb-4 text-sm text-slate-300"></p>
+      <div id="modalBody" class="mb-5 space-y-3"></div>
+      <div class="flex justify-end gap-2">
+        <button id="modalCancelBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700">Cancelar</button>
+        <button id="modalConfirmBtn" type="button" class="rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-4 py-2 text-sm font-bold text-white shadow-lg hover:opacity-95">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Modal -->
+  <div id="historyModalBackdrop" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-2xl rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="mb-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <h3 id="historyModalTitle" class="text-lg font-bold text-white">Histórico</h3>
+          <span id="historyCountBadge" class="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold text-emerald-300">0</span>
+        </div>
+        <button id="historyModalCloseX" type="button" class="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white">&times;</button>
+      </div>
+      <div class="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <input id="historySearchInput" type="text" placeholder="Buscar no histórico..." class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+        <select id="historyFilterSelect" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs text-white outline-none focus:border-emerald-500"></select>
+        <select id="historyPeriodSelect" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs text-white outline-none focus:border-emerald-500">
+          <option value="all">Todo o período</option>
+          <option value="7d">Últimos 7 dias</option>
+          <option value="30d">Últimos 30 dias</option>
+          <option value="90d">Últimos 90 dias</option>
+        </select>
+      </div>
+      <div id="historyListContainer" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+      <div id="historyEmptyState" class="hidden rounded-xl border border-slate-800 bg-slate-950/60 p-8 text-center text-xs text-slate-400">Nenhum item arquivado até o momento.</div>
+      <div id="historyErrorState" class="hidden rounded-xl border border-rose-500/40 bg-rose-950/30 p-6 text-center space-y-3">
+        <div id="historyErrorMessage" class="text-xs font-semibold text-rose-200">Não foi possível carregar o histórico.</div>
+        <button id="historyRetryBtn" type="button" class="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-500">Tentar novamente</button>
+      </div>
+      <div class="mt-4 flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
+        <button id="historyLoadMoreBtn" type="button" class="hidden rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700">Carregar mais</button>
+        <button id="historyCloseBtn" type="button" class="ml-auto rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-4 py-2 text-xs font-bold text-white shadow">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. LANDING PAGE -->
+  <div id="landingScreen" class="min-h-screen flex flex-col bg-[radial-gradient(ellipse_at_top,_rgba(16,185,129,0.14),_transparent_55%),radial-gradient(ellipse_at_bottom_right,_rgba(59,130,246,0.12),_transparent_55%)]">
+    <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur">
+      <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-blue-600 text-lg font-extrabold text-white shadow-lg shadow-emerald-500/20">Z</div>
+          <div>
+            <span class="text-lg font-extrabold tracking-tight text-white">ZinPay</span>
+            <span class="ml-1.5 hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300 sm:inline-block">Assistente IA</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <a href="#planos" class="hidden text-xs font-semibold text-slate-300 transition hover:text-white sm:inline-block">Planos</a>
+          <button id="landingLoginBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-200 transition hover:bg-slate-800 sm:px-4">Entrar</button>
+          <button id="landingSignupBtn" type="button" class="rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-lg shadow-emerald-500/20 transition hover:opacity-95 sm:px-4">Criar minha conta</button>
+        </div>
+      </div>
+    </header>
+    <main class="flex-1">
+      <section class="mx-auto max-w-7xl px-4 pb-16 pt-14 text-center sm:px-6 sm:pt-20">
+        <div class="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-300"><span>✨</span> Controle financeiro simples, direto pelo chat</div>
+        <h1 class="mx-auto max-w-4xl text-3xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
+          Seu dinheiro organizado com a facilidade de uma <span class="bg-gradient-to-r from-emerald-400 to-blue-400 bg-clip-text text-transparent">conversa no chat</span>
+        </h1>
+        <p class="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base">
+          Com o <strong class="text-slate-200">ZinPay</strong>, você registra gastos, receitas e compras parceladas no cartão, acompanha metas, orçamentos, contas fixas, gráficos avançados e exporta seus relatórios em segundos.
+        </p>
+        <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <button id="heroSignupBtn" type="button" class="w-full rounded-2xl bg-gradient-to-r from-emerald-500 to-blue-600 px-7 py-3.5 text-sm font-bold text-white shadow-xl shadow-emerald-500/20 transition hover:opacity-95 sm:w-auto">🚀 Criar minha conta</button>
+          <button id="heroLoginBtn" type="button" class="w-full rounded-2xl border border-slate-700 bg-slate-900 px-7 py-3.5 text-sm font-bold text-slate-200 transition hover:bg-slate-800 sm:w-auto">Já tenho conta — Entrar</button>
+        </div>
+      </section>
+      <section id="planos" class="border-t border-slate-800/80 bg-slate-900/40 py-16">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6">
+          <div class="text-center">
+            <h2 class="text-2xl font-extrabold text-white sm:text-3xl">Escolha o plano ideal para você</h2>
+            <p class="mt-2 text-sm text-slate-400">Gateways: Asaas / Mercado Pago (BR) &amp; Stripe (Global) • Contingência via Pix</p>
+          </div>
+          <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-6 text-left flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-bold text-white">Básico</h3>
+                  <span class="rounded-full bg-slate-800 px-3 py-1 text-xs font-bold text-slate-300">Essencial</span>
+                </div>
+                <div class="mt-3 text-3xl font-extrabold text-white">R$ 14,99<span class="text-xs font-normal text-slate-400">/mês</span></div>
+                <ul class="mt-5 space-y-2 text-xs text-slate-300">
+                  <li>✅ Chat financeiro, transações e parcelamentos</li>
+                  <li>✅ Exportação CSV e histórico arquivado</li>
+                  <li>✅ Até 2 metas ativas</li>
+                  <li>— Gráficos avançados, backup JSON e webhooks/Siri</li>
+                </ul>
+              </div>
+              <button type="button" data-plan-signup="basico" class="plan-signup-btn mt-6 w-full rounded-xl border border-slate-700 bg-slate-800 py-2.5 text-xs font-bold text-white hover:bg-slate-700">Começar no Básico</button>
+            </div>
+            <div class="rounded-2xl border border-emerald-500/40 bg-slate-900 p-6 text-left flex flex-col justify-between shadow-xl shadow-emerald-500/10">
+              <div>
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-bold text-white">Médio</h3>
+                  <span class="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300">Completo</span>
+                </div>
+                <div class="mt-3 text-3xl font-extrabold text-white">R$ 29,99<span class="text-xs font-normal text-slate-400">/mês</span></div>
+                <ul class="mt-5 space-y-2 text-xs text-slate-200">
+                  <li>✅ Tudo do Plano Básico</li>
+                  <li>✅ Metas ilimitadas e orçamentos com alertas</li>
+                  <li>✅ Gráficos avançados (receitas vs. despesas e categorias)</li>
+                  <li>✅ Backup/restauração JSON, webhooks, Siri e notificações</li>
+                </ul>
+              </div>
+              <button id="tableSignupBtn" type="button" data-plan-signup="medio" class="plan-signup-btn mt-6 w-full rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 py-2.5 text-xs font-bold text-white shadow-lg hover:opacity-95">Criar minha conta agora</button>
+            </div>
+          </div>
+
+          <div class="mt-10 rounded-2xl border border-slate-800 bg-slate-950/70 p-6 text-left">
+            <h3 class="text-base font-bold text-white">🛡️ Garantia, Carência e Cancelamento</h3>
+            <p class="mt-2 text-xs leading-relaxed text-slate-300">
+              Assinaturas recorrentes podem ser canceladas a qualquer momento sem multa. Em caso de atraso (<code class="text-amber-300">past_due</code>), há período de carência (<code class="text-amber-300">graceUntil</code>) antes da suspensão (<code class="text-rose-300">suspended</code>). Estornos (<code class="text-purple-300">charge.refunded</code>) e cancelamentos (<code class="text-slate-200">subscription.canceled</code>) revogam o acesso no pipeline do servidor.
+            </p>
+          </div>
+
+          <div class="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3 text-left text-xs">
+            <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+              <div class="font-bold text-white">Como funciona a cobrança?</div>
+              <p class="mt-1 text-slate-400">Sincronizada por webhooks idempotentes via Asaas, Mercado Pago ou Stripe, com Pix de contingência.</p>
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+              <div class="font-bold text-white">Posso trocar de plano?</div>
+              <p class="mt-1 text-slate-400">Sim. Upgrades e downgrades são aplicados pelo administrador ou pelo ciclo da assinatura.</p>
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+              <div class="font-bold text-white">Como recuperar minha conta?</div>
+              <p class="mt-1 text-slate-400">Use “Esqueci minha senha” no login ou gerencie e-mail (2 etapas) e celular (OTP) em Configurações.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="border-t border-slate-800/80 bg-slate-950 py-6 text-center text-xs text-slate-500">
+      <div class="flex flex-wrap items-center justify-center gap-4 mb-2">
+        <button id="openTermsBtn" type="button" class="text-slate-400 hover:text-white underline">Termos de Uso</button>
+        <button id="openPrivacyBtn" type="button" class="text-slate-400 hover:text-white underline">Aviso de Privacidade (LGPD)</button>
+        <span id="pwaStatusFooter" class="text-emerald-400/80">PWA pronto</span>
+      </div>
+      <div>© 2026 ZinPay — Assistente Financeiro Inteligente.</div>
+    </footer>
+  </div>
+
+  <!-- 2. AUTH SCREEN -->
+  <div id="authScreen" class="hidden flex min-h-screen items-center justify-center bg-[radial-gradient(ellipse_at_top,_rgba(16,185,129,0.14),_transparent_55%),radial-gradient(ellipse_at_bottom_right,_rgba(59,130,246,0.14),_transparent_55%)] p-4">
+    <div class="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900/95 p-6 shadow-2xl backdrop-blur sm:p-8">
+      <button id="backToLandingBtn" type="button" class="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 transition hover:text-white">← Voltar para início</button>
+      <div class="mb-6 text-center">
+        <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-blue-600 text-2xl font-extrabold text-white shadow-lg shadow-emerald-500/20">Z</div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-white">ZinPay</h1>
+        <p class="mt-1 text-xs text-slate-400">Acesse sua conta ou solicite seu cadastro</p>
+      </div>
+      <div class="mb-5 grid grid-cols-2 gap-1 rounded-2xl border border-slate-800 bg-slate-950 p-1">
+        <button id="tabLoginBtn" type="button" class="rounded-xl bg-gradient-to-r from-emerald-600 to-blue-600 py-2.5 text-sm font-semibold text-white shadow transition">Entrar</button>
+        <button id="tabSignupBtn" type="button" class="rounded-xl py-2.5 text-sm font-semibold text-slate-400 transition hover:text-white">Criar Conta</button>
+      </div>
+      <div id="authBanner" class="mb-4 hidden rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed"></div>
+      <form id="loginForm" autocomplete="on" class="space-y-4">
+        <div>
+          <label for="loginIdentifier" class="mb-1.5 block text-xs font-semibold text-slate-300">E-mail, Celular ou Usuário *</label>
+          <input id="loginIdentifier" type="text" required autocomplete="username" placeholder="Seu e-mail, celular ou usuário" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="loginPassword" class="mb-1.5 block text-xs font-semibold text-slate-300">Senha *</label>
+          <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-300 select-none">
+            <input id="rememberMeCheckbox" type="checkbox" class="h-4 w-4 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-emerald-500" />
+            <span>Salvar usuário neste dispositivo</span>
+          </label>
+          <button id="forgotPasswordBtn" type="button" class="text-xs font-semibold text-emerald-400 hover:underline">Esqueci minha senha</button>
+        </div>
+        <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-500/20 transition hover:opacity-95">Entrar no ZinPay</button>
+      </form>
+      <form id="signupForm" class="hidden space-y-4">
+        <div>
+          <label for="regName" class="mb-1.5 block text-xs font-semibold text-slate-300">Nome Completo *</label>
+          <input id="regName" type="text" required placeholder="Seu nome completo" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="regContact" class="mb-1.5 block text-xs font-semibold text-slate-300">E-mail ou Celular *</label>
+          <input id="regContact" type="text" required placeholder="voce@email.com ou (83) 99999-0000" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="regPhone" class="mb-1.5 block text-xs font-semibold text-slate-300">Número do Celular (SMS) * <span class="text-[10px] font-normal text-emerald-400">Obrigatório</span></label>
+          <div class="flex gap-2">
+            <input id="regPhone" type="tel" required placeholder="(83) 99999-0000" maxlength="18" class="flex-1 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+            <button id="sendOtpBtn" type="button" class="whitespace-nowrap rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25">Enviar OTP</button>
+          </div>
+          <div id="otpBox" class="mt-2 hidden flex items-center gap-2">
+            <input id="regOtpInput" type="text" inputmode="numeric" maxlength="6" placeholder="Código OTP (6 dígitos)" class="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white outline-none focus:border-emerald-500" />
+            <button id="verifyOtpBtn" type="button" class="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500">Validar</button>
+          </div>
+          <p id="otpStatusText" class="mt-1 text-[10px] text-slate-500">DDD/DDI obrigatório, bloqueio de duplicidade e OTP opcional.</p>
+        </div>
+        <div>
+          <label for="regPassword" class="mb-1.5 block text-xs font-semibold text-slate-300">Senha *</label>
+          <input id="regPassword" type="password" required minlength="4" placeholder="Mínimo 4 caracteres" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+        </div>
+        <label class="flex items-start gap-2.5 text-xs text-slate-300 select-none">
+          <input id="regLgpdConsent" type="checkbox" required class="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-emerald-500" />
+          <span>Li e aceito os <button id="signupTermsLink" type="button" class="text-emerald-400 underline hover:text-emerald-300">Termos de Uso</button> e a <button id="signupPrivacyLink" type="button" class="text-emerald-400 underline hover:text-emerald-300">Política de Privacidade (LGPD)</button>.</span>
+        </label>
+        <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-amber-500 to-emerald-600 py-3 text-sm font-bold text-white shadow-lg transition hover:opacity-95">Criar minha conta</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. PENDING / BILLING STATUS SCREEN -->
+  <div id="pendingScreen" class="hidden flex min-h-screen items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-3xl border border-amber-500/30 bg-slate-900/95 p-6 shadow-2xl sm:p-8">
+      <div class="mb-5 text-center">
+        <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-500/40 bg-amber-500/15 text-3xl">⏳</div>
+        <span id="pendingStatusBadge" class="inline-block rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-300">Pendente de Ativação</span>
+        <h2 id="pendingTitle" class="mt-3 text-xl font-extrabold text-white">Ative sua conta ZinPay</h2>
+        <p id="pendingSubtitle" class="mt-1 text-xs text-slate-400">Assinatura sincronizada via eventos de gateway (Asaas, Mercado Pago ou Stripe).</p>
+      </div>
+      <div class="mb-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4 text-xs text-slate-300 space-y-1">
+        <div><strong class="text-white">Nome:</strong> <span id="pendingUserName">—</span></div>
+        <div><strong class="text-white">Contato:</strong> <span id="pendingUserContact">—</span></div>
+        <div><strong class="text-white">Celular (SMS):</strong> <span id="pendingUserPhone">—</span></div>
+        <div><strong class="text-white">Plano:</strong> <span id="pendingUserPlan">A definir pelo admin</span></div>
+        <div><strong class="text-white">Referência Gateway:</strong> <span id="pendingProviderRef">—</span></div>
+      </div>
+      <div class="mb-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+        <div class="mb-1 text-[11px] font-bold uppercase tracking-wider text-emerald-300">Chave Pix Alternativa (Contingência)</div>
+        <div class="flex items-center justify-between gap-2">
+          <code id="pendingPixKey" class="truncate text-sm font-bold text-white">pix@zinpay.app</code>
+          <button id="copyPixBtn" type="button" class="whitespace-nowrap rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500">📋 Copiar chave Pix</button>
+        </div>
+      </div>
+      <a id="pendingWhatsappLink" href="#" target="_blank" rel="noopener noreferrer" class="mb-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg">💬 Suporte / WhatsApp</a>
+      <button id="refreshPendingStatusBtn" type="button" class="mb-3 w-full rounded-xl border border-emerald-500/40 bg-emerald-500/15 py-2.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25">🔄 Verificar status no servidor</button>
+      <button id="pendingLogoutBtn" type="button" class="w-full rounded-xl border border-slate-700 bg-slate-800 py-2.5 text-xs font-bold text-slate-300 hover:bg-slate-700">Sair da conta</button>
+    </div>
+  </div>
+
+  <!-- 4. ADMIN PANEL -->
+  <div id="adminScreen" class="hidden min-h-screen flex-col">
+    <header class="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/95 backdrop-blur">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-lg font-extrabold text-white shadow">Z</div>
+          <div>
+            <div class="text-base font-extrabold text-white">ZinPay Admin</div>
+            <div class="text-xs text-violet-300">Cobrança Orientada a Eventos + Máquina de Estados + Security Rules</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="adminBackendCodeBtn" type="button" class="rounded-xl border border-violet-500/40 bg-violet-500/15 px-3.5 py-2 text-xs font-bold text-violet-300 hover:bg-violet-500/25">⚙️ Cloud Functions Code</button>
+          <button id="adminSecurityRulesBtn" type="button" class="rounded-xl border border-blue-500/40 bg-blue-500/15 px-3.5 py-2 text-xs font-bold text-blue-300 hover:bg-blue-500/25">🛡️ Regras Firestore</button>
+          <button id="adminToPersonalBtn" type="button" class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25">💼 Minha Conta Pessoal</button>
+          <button id="adminLogoutBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700">Sair</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+      <div class="grid grid-cols-2 gap-4 lg:grid-cols-5">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5"><div class="text-[11px] font-semibold uppercase text-slate-400">Total</div><div id="adminStatTotal" class="mt-1 text-2xl font-extrabold text-white">0</div></div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5"><div class="text-[11px] font-semibold uppercase text-slate-400">Ativos</div><div id="adminStatActive" class="mt-1 text-2xl font-extrabold text-emerald-400">0</div></div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5"><div class="text-[11px] font-semibold uppercase text-slate-400">Pendentes / Past Due</div><div id="adminStatPending" class="mt-1 text-2xl font-extrabold text-amber-400">0</div></div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5"><div class="text-[11px] font-semibold uppercase text-slate-400">Vencendo ≤3d</div><div id="adminStatExpiring" class="mt-1 text-2xl font-extrabold text-rose-400">0</div></div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5"><div class="text-[11px] font-semibold uppercase text-slate-400">MRR</div><div id="adminStatMRR" class="mt-1 text-2xl font-extrabold text-blue-400">R$ 0,00</div></div>
+      </div>
+
+      <div id="adminExpiringBanner" class="hidden rounded-2xl border border-rose-500/40 bg-rose-950/30 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold text-rose-200">⏰ Assinaturas vencendo em até 3 dias ou expiradas:</div>
+          <div id="adminExpiringChips" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Pipeline de Escrita Backend & Webhooks -->
+      <div class="rounded-2xl border border-emerald-500/30 bg-slate-900 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white">⚡ Pipeline de Cobrança &amp; Webhooks (Asaas / Mercado Pago / Stripe)</h2>
+            <p class="text-xs text-slate-400">Máquina de estados: <code class="text-emerald-300">pending → active → past_due (grace) → suspended / canceled / refunded</code> • Idempotência em <code class="text-blue-300">webhookEvents/{eventId}</code>.</p>
+          </div>
+          <span class="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold text-emerald-300">Event-Driven Billing Gate</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-2.5">
+            <div class="text-xs font-bold text-emerald-300">1. Simulador de Webhook (HMAC + Idempotência)</div>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="whProviderSelect" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white">
+                <option value="asaas">Asaas (BR)</option>
+                <option value="mercadopago">Mercado Pago (BR)</option>
+                <option value="stripe">Stripe (Global)</option>
+              </select>
+              <select id="whEventTypeSelect" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white">
+                <option value="payment.approved">payment.approved → active</option>
+                <option value="payment.overdue">payment.overdue → past_due (grace)</option>
+                <option value="subscription.canceled">subscription.canceled → canceled</option>
+                <option value="charge.refunded">charge.refunded → refunded</option>
+              </select>
+            </div>
+            <input id="whEventIdInput" type="text" placeholder="evt_gateway_001" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white" />
+            <input id="whProviderRefInput" type="text" placeholder="providerRef (ex: pay_987654 / sub_123)" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white" />
+            <select id="whTargetUserSelect" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white"></select>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="whPlanSelect" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white">
+                <option value="basico">Básico</option>
+                <option value="medio" selected>Médio</option>
+              </select>
+              <input id="whDaysInput" type="number" min="1" max="365" value="30" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white" />
+            </div>
+            <button id="runWebhookSimBtn" type="button" class="w-full rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500">Processar Evento no Pipeline</button>
+          </div>
+
+          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-2.5 flex flex-col justify-between">
+            <div class="space-y-2">
+              <div class="text-xs font-bold text-amber-300">2. Job Agendado de Expiração &amp; Carência (Cron)</div>
+              <p class="text-[11px] text-slate-400">Move <code class="text-slate-200">active</code> vencidos para <code class="text-amber-300">past_due</code> (grace 3d) e <code class="text-slate-200">past_due</code> com <code class="text-slate-200">graceUntil &lt;= now</code> para <code class="text-rose-300">suspended</code>.</p>
+              <div id="cronLastRunText" class="text-[11px] text-slate-500">Última execução: nunca</div>
+            </div>
+            <button id="runExpirationCronBtn" type="button" class="w-full rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200 hover:bg-amber-500/25">⏱️ Rodar Cron de Carência/Expiração</button>
+          </div>
+
+          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-blue-300">3. webhookEvents/{eventId}</span>
+              <span id="webhookEventsCount" class="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-300">0</span>
+            </div>
+            <div id="webhookEventsList" class="max-h-44 space-y-1.5 overflow-y-auto text-[11px]">
+              <div class="py-4 text-center text-slate-500">Nenhum evento processado.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+        <h2 class="mb-3 text-base font-bold text-white">Configurações de Gateway, Contingência Pix &amp; Webhook SMS/Push</h2>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-5">
+          <select id="adminGatewayProviderInput" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm text-white">
+            <option value="asaas">Asaas (BR)</option>
+            <option value="mercadopago">Mercado Pago (BR)</option>
+            <option value="stripe">Stripe (Global)</option>
+          </select>
+          <input id="adminPixInput" type="text" placeholder="pix@zinpay.app" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm text-white" />
+          <input id="adminWhatsappInput" type="text" placeholder="5583999990000" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm text-white" />
+          <input id="adminGatewayUrlInput" type="url" placeholder="Webhook SMS/Push (opcional)" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm text-white" />
+          <button id="savePaymentSettingsBtn" type="button" class="rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-4 py-2 text-sm font-bold text-white">Salvar</button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-violet-500/30 bg-slate-900 p-5">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white">📢 Enviar Mensagem / Atualização para Usuários</h2>
+            <p class="text-xs text-slate-400">Roteado via Cloudflare Worker Porteiro (<code class="text-violet-300">zinpay-porteiro</code>) com fallback canônico na nuvem.</p>
+          </div>
+          <span class="rounded-full border border-violet-500/30 bg-violet-500/15 px-2.5 py-1 text-[10px] font-bold text-violet-300">Porteiro + App + Push + SMS</span>
+        </div>
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div class="space-y-3">
+            <div>
+              <label for="adminBroadcastTitle" class="mb-1 block text-xs font-semibold text-slate-300">Título da Atualização *</label>
+              <input id="adminBroadcastTitle" type="text" placeholder="Ex: Nova versão disponível!" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-violet-500" />
+            </div>
+            <div>
+              <label for="adminBroadcastTarget" class="mb-1 block text-xs font-semibold text-slate-300">Destinatário</label>
+              <select id="adminBroadcastTarget" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm text-white outline-none focus:border-violet-500">
+                <option value="all">Todos os usuários</option>
+                <option value="active">Apenas ativos</option>
+              </select>
+            </div>
+            <div>
+              <label for="adminBroadcastMessage" class="mb-1 block text-xs font-semibold text-slate-300">Mensagem *</label>
+              <textarea id="adminBroadcastMessage" rows="3" placeholder="Escreva os detalhes da atualização ou aviso..." class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-violet-500"></textarea>
+            </div>
+            <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-200 select-none">
+              <input id="adminBroadcastSms" type="checkbox" checked class="h-4 w-4 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-emerald-500" />
+              <span>Enviar também por SMS para o celular cadastrado</span>
+            </label>
+            <button id="sendBroadcastBtn" type="button" class="w-full rounded-xl bg-gradient-to-r from-violet-500 to-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg transition hover:opacity-95">🚀 Enviar Notificação e SMS</button>
+          </div>
+          <div class="flex flex-col">
+            <h3 class="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Histórico de Atualizações &amp; Confirmações</h3>
+            <div id="adminBroadcastHistory" class="max-h-72 flex-1 space-y-2 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs">
+              <div class="py-6 text-center text-slate-500">Nenhuma mensagem enviada ainda.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-lg font-bold text-white">Clientes &amp; Assinaturas</h2>
+          <input id="adminSearchInput" type="text" placeholder="Buscar nome, contato ou celular..." class="w-full max-w-xs rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs text-white" />
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-slate-800">
+          <table class="w-full min-w-[960px] text-left text-sm">
+            <thead class="bg-slate-950 text-[11px] uppercase text-slate-400">
+              <tr>
+                <th class="px-4 py-3">Nome</th><th class="px-4 py-3">Contato</th><th class="px-4 py-3">Celular (SMS)</th><th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3">Plano</th><th class="px-4 py-3">Gateway / Ref</th><th class="px-4 py-3">Vencimento / Grace</th><th class="px-4 py-3">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="adminUsersBody" class="divide-y divide-slate-800/80 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="text-base font-bold text-white">🔍 Divergências de Shadow Cutover (Passo 7)</h2>
+          <span class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] font-bold text-slate-300">Shadow Mode</span>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-slate-800">
+          <table class="w-full min-w-[780px] text-left text-xs">
+            <thead class="bg-slate-950 text-[10px] uppercase text-slate-400">
+              <tr><th class="px-3 py-2">Hora</th><th class="px-3 py-2">tenantId</th><th class="px-3 py-2">userId</th><th class="px-3 py-2">Origem</th><th class="px-3 py-2">Diff</th></tr>
+            </thead>
+            <tbody id="shadowDiffsBody" class="divide-y divide-slate-800/80">
+              <tr><td colspan="5" class="px-3 py-5 text-center text-slate-500">Nenhuma divergência registrada ainda.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="text-base font-bold text-white">🕵️ Log de Auditoria Canônico (Append-Only)</h2>
+          <span id="adminAuditCount" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] font-bold text-slate-300">0 registros</span>
+        </div>
+        <div id="adminAuditLog" class="max-h-56 space-y-1.5 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs">
+          <div class="py-4 text-center text-slate-500">Nenhuma ação registrada ainda.</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 5. FINANCIAL APP -->
+  <div id="appScreen" class="hidden min-h-screen flex-col">
+    <header class="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/95 backdrop-blur">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-blue-600 text-lg font-extrabold text-white shadow">Z</div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-base font-extrabold text-white">ZinPay</span>
+              <span id="appPlanBadge" class="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">Médio</span>
+              <span id="entitlementSyncBadge" class="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">⏳ Sincronizando...</span>
+            </div>
+            <div id="appUserSub" class="text-xs text-slate-400">Carregando...</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="mr-2 hidden text-right sm:block">
+            <div class="text-[10px] uppercase text-slate-400">Saldo Atual</div>
+            <div id="headerBalance" class="text-sm font-extrabold text-white">R$ 0,00</div>
+          </div>
+          <button id="privacyToggleBtn" type="button" aria-label="Alternar modo privacidade" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700">👁️</button>
+          <button id="openNotificationsBtn" type="button" aria-label="Notificações e atualizações" class="relative rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700">
+            🔔 <span id="notifUnreadBadge" class="hidden absolute -right-1.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-extrabold text-white shadow">0</span>
+          </button>
+          <button id="backToAdminBtn" type="button" class="hidden rounded-xl border border-violet-500/40 bg-violet-500/15 px-3 py-2 text-xs font-bold text-violet-300 hover:bg-violet-500/25">🛡️ Admin</button>
+          <button id="appLogoutBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700">Sair</button>
+        </div>
+      </div>
+
+      <div id="dueInstallmentsBanner" class="hidden border-t border-amber-500/40 bg-amber-500/15 px-4 py-2.5">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs">
+          <span id="dueInstallmentsText" class="font-bold text-amber-200">⚠️ Você tem parcelas vencendo hoje!</span>
+          <button id="goToInstallmentsBtn" type="button" class="rounded-lg bg-amber-500 px-3 py-1 font-bold text-slate-950 hover:bg-amber-400">Ver e Confirmar</button>
+        </div>
+      </div>
+
+      <div id="appBroadcastBanner" class="hidden border-t border-violet-500/40 bg-violet-500/15 px-4 py-2.5">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2 text-violet-100">
+            <span class="rounded-full bg-violet-500/30 px-2 py-0.5 text-[10px] font-bold text-violet-200">📢 Atualização</span>
+            <strong id="appBroadcastBannerTitle"></strong>
+            <span id="appBroadcastBannerText" class="text-violet-200/90"></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="viewBroadcastBannerBtn" type="button" class="rounded-lg bg-violet-500/30 px-2.5 py-1 text-[11px] font-bold text-violet-100 hover:bg-violet-500/45">Confirmar</button>
+            <button id="dismissBroadcastBannerBtn" type="button" class="rounded-lg border border-violet-400/40 px-2.5 py-1 text-[11px] font-bold text-violet-200 hover:bg-violet-500/20">Fechar</button>
+          </div>
+        </div>
+      </div>
+
+      <nav class="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 pb-3 pt-2 sm:px-6">
+        <button data-tab="dashboard" type="button" class="app-tab whitespace-nowrap rounded-xl border border-emerald-500/50 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-200">📊 Visão Geral</button>
+        <button data-tab="chat" type="button" class="app-tab whitespace-nowrap rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700">🤖 Chat Inteligente</button>
+        <button data-tab="transactions" type="button" class="app-tab whitespace-nowrap rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700">💸 Transações</button>
+        <button data-tab="installments" type="button" class="app-tab whitespace-nowrap rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700">💳 Parcelas</button>
+        <button data-tab="goals" type="button" class="app-tab whitespace-nowrap rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700">🎯 Metas &amp; Orçamentos</button>
+        <button data-tab="settings" type="button" class="app-tab whitespace-nowrap rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700">⚙️ Configurações</button>
+      </nav>
+    </header>
+
+    <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+      <section id="panel-dashboard" class="app-panel space-y-6">
+        <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div class="rounded-2xl border border-slate-800 border-l-4 border-l-blue-500 bg-slate-900 p-5"><div class="text-xs text-slate-400">Saldo Atual</div><div id="kpiBalance" class="mt-1 text-xl font-extrabold text-white sm:text-2xl">R$ 0,00</div></div>
+          <div class="rounded-2xl border border-slate-800 border-l-4 border-l-emerald-500 bg-slate-900 p-5"><div class="text-xs text-slate-400">Receitas (Mês)</div><div id="kpiIncome" class="mt-1 text-xl font-extrabold text-emerald-400 sm:text-2xl">R$ 0,00</div></div>
+          <div class="rounded-2xl border border-slate-800 border-l-4 border-l-red-500 bg-slate-900 p-5"><div class="text-xs text-slate-400">Despesas (Mês)</div><div id="kpiExpense" class="mt-1 text-xl font-extrabold text-red-400 sm:text-2xl">R$ 0,00</div></div>
+          <div class="rounded-2xl border border-slate-800 border-l-4 border-l-amber-500 bg-slate-900 p-5"><div class="text-xs text-slate-400">Taxa de Economia</div><div id="kpiSavings" class="mt-1 text-xl font-extrabold text-amber-400 sm:text-2xl">0%</div></div>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-white">🧾 Resumo de Fechamento do Mês</h3>
+            <span id="closingMonthLabel" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] font-bold text-slate-300">—</span>
+          </div>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3 text-xs">
+            <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5"><div class="text-slate-400">Resultado do Mês</div><div id="closingSurplusValue" class="mt-1 text-lg font-extrabold text-emerald-400">R$ 0,00</div><div id="closingSurplusHint" class="mt-0.5 text-[11px] text-slate-400">No azul</div></div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5"><div class="text-slate-400">Maior Categoria de Gasto</div><div id="closingTopCategory" class="mt-1 text-lg font-extrabold text-white">—</div><div id="closingTopCategoryVal" class="mt-0.5 text-[11px] text-slate-400">R$ 0,00</div></div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5"><div class="text-slate-400">Comparação vs Mês Anterior</div><div id="closingPrevCompare" class="mt-1 text-lg font-extrabold text-blue-400">0%</div><div id="closingPrevCompareHint" class="mt-0.5 text-[11px] text-slate-400">Despesas comparadas</div></div>
+          </div>
+        </div>
+        <div id="budgetAlertsBox" class="hidden rounded-2xl border border-amber-500/30 bg-slate-900 p-5 space-y-3">
+          <div class="flex items-center justify-between"><h3 class="text-sm font-bold text-white">🎯 Orçamento Mensal por Categoria</h3><span class="text-[11px] text-amber-300">Alertas em 80% e 100%</span></div>
+          <div id="dashboardBudgetBars" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </div>
+        <div id="advancedChartsGrid" class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5"><h3 class="mb-4 text-sm font-bold text-white">Receitas vs Despesas (Últimos 6 meses)</h3><div class="relative h-64 w-full"><canvas id="barChart"></canvas></div></div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5"><h3 class="mb-4 text-sm font-bold text-white">Despesas por Categoria</h3><div class="relative flex h-64 w-full items-center justify-center"><canvas id="doughnutChart"></canvas><span id="doughnutEmpty" class="hidden text-xs text-slate-400">Nenhuma despesa registrada ainda.</span></div></div>
+        </div>
+        <div id="advancedChartsLock" class="hidden rounded-2xl border border-amber-500/30 bg-slate-900 p-8 text-center">
+          <h3 class="text-lg font-bold text-white">Gráficos Avançados Bloqueados</h3>
+          <p class="mt-1 text-xs text-slate-400">Exclusivo do Plano Médio (R$ 29,99/mês).</p>
+          <button id="upgradeFromChartsBtn" type="button" class="mt-4 rounded-xl bg-gradient-to-r from-amber-500 to-emerald-600 px-5 py-2.5 text-xs font-bold text-white">⚡ Solicitar Upgrade para Médio</button>
+        </div>
+      </section>
+
+      <section id="panel-chat" class="app-panel hidden">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div class="flex h-[68vh] min-h-[440px] flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 lg:col-span-2">
+            <div class="flex items-center justify-between border-b border-slate-800 bg-slate-950/60 px-5 py-3">
+              <div><div class="text-sm font-bold text-white">ZinPay Chat Inteligente</div><div id="voiceStatusText" class="text-[11px] text-emerald-400">Online • Envie mensagens naturais</div></div>
+            </div>
+            <div id="chatMessages" class="flex-1 space-y-3 overflow-y-auto p-4"></div>
+            <div class="flex gap-2 overflow-x-auto border-t border-slate-800 bg-slate-950/50 px-4 py-2">
+              <button type="button" data-quick="Gastei 50 no mercado" class="quick-chip whitespace-nowrap rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-[11px] font-semibold text-slate-200">💸 Gastei 50 no mercado</button>
+              <button type="button" data-quick="Recebi 2000 de salário" class="quick-chip whitespace-nowrap rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-[11px] font-semibold text-slate-200">💰 Recebi 2000</button>
+              <button type="button" data-quick="saldo" class="quick-chip whitespace-nowrap rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-[11px] font-semibold text-slate-200">📊 Saldo</button>
+              <button type="button" data-quick="desfazer" class="quick-chip whitespace-nowrap rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-[11px] font-semibold text-slate-200">↩️ Desfazer</button>
+            </div>
+            <form id="chatForm" class="flex items-center gap-2 border-t border-slate-800 bg-slate-950 p-3">
+              <input id="chatInput" type="text" autocomplete="off" placeholder="Ex: Gastei 50 no mercado, saldo, desfazer..." class="flex-1 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-500" />
+              <button id="voiceBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-sm font-bold text-slate-200">🎤</button>
+              <button type="submit" class="rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-5 py-2.5 text-sm font-bold text-white">Enviar</button>
+            </form>
+          </div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5"><h3 class="mb-3 text-sm font-bold text-white">Últimos Lançamentos</h3><div id="chatRecentList" class="space-y-2 text-xs"></div></div>
+        </div>
+      </section>
+
+      <section id="panel-transactions" class="app-panel hidden space-y-5">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-lg font-bold text-white">Transações</h2>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="importReceiptBtn" type="button" class="rounded-xl border border-blue-500/40 bg-blue-500/15 px-3 py-2 text-xs font-bold text-blue-300 hover:bg-blue-500/25">📎 Ler Comprovante / Extrato</button>
+              <input id="importReceiptInput" type="file" accept="image/*,.pdf,.csv,.txt,.ofx" class="hidden" />
+              <button id="exportCsvBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700">⬇️ Exportar CSV</button>
+              <button id="clearAllTxBtn" type="button" class="rounded-xl border border-red-500/40 bg-red-500/15 px-3 py-2 text-xs font-bold text-red-300 hover:bg-red-500/25">🗑️ Apagar Tudo</button>
+              <button id="openAddTxModalBtn" type="button" class="rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-3.5 py-2 text-xs font-bold text-white">+ Nova Transação</button>
+              <div class="relative">
+                <button id="txMoreMenuBtn" type="button" aria-label="Mais opções de transações" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-extrabold text-slate-200 hover:bg-slate-700">⋮</button>
+                <div id="txMoreMenu" class="hidden absolute right-0 z-20 mt-1.5 w-48 rounded-xl border border-slate-700 bg-slate-900 p-1.5 shadow-2xl">
+                  <button id="txOpenHistoryBtn" type="button" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:bg-slate-800"><span>📜 Histórico</span><span id="txHistoryCountBadge" class="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-400">0</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <input id="txSearchInput" type="text" placeholder="Buscar descrição..." class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs text-white" />
+            <select id="txTypeFilter" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs text-white"><option value="all">Todos os Tipos</option><option value="income">Receitas</option><option value="expense">Despesas</option></select>
+            <select id="txCategoryFilter" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs text-white"><option value="all">Todas as Categorias</option><option value="Alimentação">Alimentação</option><option value="Moradia">Moradia</option><option value="Transporte">Transporte</option><option value="Lazer">Lazer</option><option value="Saúde">Saúde</option><option value="Salário/Receita">Salário/Receita</option><option value="Outros">Outros</option></select>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-800">
+            <table class="w-full min-w-[600px] text-left text-xs">
+              <thead class="bg-slate-950 text-[11px] uppercase text-slate-400"><tr><th class="px-4 py-3">Data</th><th class="px-4 py-3">Descrição</th><th class="px-4 py-3">Categoria</th><th class="px-4 py-3 text-right">Valor</th><th class="px-4 py-3 text-center">Ação</th></tr></thead>
+              <tbody id="txTableBody" class="divide-y divide-slate-800/80"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-installments" class="app-panel hidden space-y-6">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+            <h2 class="mb-3 text-base font-bold text-white">Adicionar Parcelamento</h2>
+            <form id="installmentForm" class="space-y-3">
+              <div><label class="mb-1 block text-xs font-semibold text-slate-300">Descrição da Compra *</label><input id="instDescInput" type="text" required placeholder="Ex: Notebook, Geladeira" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" /></div>
+              <div class="grid grid-cols-2 gap-2">
+                <div><label class="mb-1 block text-xs font-semibold text-slate-300">Valor Total (R$) *</label><input id="instTotalInput" type="number" step="0.01" min="1" required placeholder="1200.00" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" /></div>
+                <div><label class="mb-1 block text-xs font-semibold text-slate-300">Parcelas *</label><input id="instCountInput" type="number" min="2" max="60" value="6" required class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" /></div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div><label class="mb-1 block text-xs font-semibold text-slate-300">1º Vencimento *</label><input id="instFirstDateInput" type="date" required class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" /></div>
+                <div>
