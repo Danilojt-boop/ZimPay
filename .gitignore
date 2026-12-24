@@ -1,0 +1,17 @@
+# OS & editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Dependencies & builds
+node_modules/
+dist/
+build/
+coverage/
+
+# Environment & local overrides
+.env
+.env.*
+*.local
