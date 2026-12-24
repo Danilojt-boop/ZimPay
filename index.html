@@ -1,8 +1,3 @@
-<!--
-================================================================================
-ZinPay v3.5 — Estrutura modular para GitHub
-================================================================================
--->
 <!DOCTYPE html>
 <html lang="pt-BR" class="dark">
 <head>
@@ -18,6 +13,7 @@ ZinPay v3.5 — Estrutura modular para GitHub
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./estilo.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     try {
@@ -44,7 +40,6 @@ ZinPay v3.5 — Estrutura modular para GitHub
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
 
@@ -336,7 +331,7 @@ ZinPay v3.5 — Estrutura modular para GitHub
         </div>
       </div>
 
-      <!-- Pipeline de Escrita Backend & Webhooks -->
+      <!-- Pipeline de Escrita Backend & Webhooks (Gateway + Idempotência + Estorno/Inadimplência) -->
       <div class="rounded-2xl border border-emerald-500/30 bg-slate-900 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -659,4 +654,128 @@ ZinPay v3.5 — Estrutura modular para GitHub
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <div><label class="mb-1 block text-xs font-semibold text-slate-300">1º Vencimento *</label><input id="instFirstDateInput" type="date" required class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" /></div>
+                <div><label class="mb-1 block text-xs font-semibold text-slate-300">Categoria</label><select id="instCategoryInput" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"><option value="Outros">Outros</option><option value="Moradia">Moradia</option><option value="Alimentação">Alimentação</option><option value="Transporte">Transporte</option><option value="Lazer">Lazer</option><option value="Saúde">Saúde</option></select></div>
+              </div>
+              <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 py-2.5 text-sm font-bold text-white shadow">Criar Parcelamento</button>
+            </form>
+          </div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5 lg:col-span-2 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-base font-bold text-white">Compras Parceladas Ativas</h2>
+              <div class="flex items-center gap-2">
+                <span id="installmentsSummaryText" class="text-xs font-bold text-amber-300">R$ 0,00 em aberto</span>
+                <div class="relative">
+                  <button id="instMoreMenuBtn" type="button" aria-label="Mais opções de parcelas" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-extrabold text-slate-200 hover:bg-slate-700">⋮</button>
+                  <div id="instMoreMenu" class="hidden absolute right-0 z-20 mt-1.5 w-48 rounded-xl border border-slate-700 bg-slate-900 p-1.5 shadow-2xl"><button id="instOpenHistoryBtn" type="button" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:bg-slate-800"><span>📜 Histórico</span><span id="installmentsHistoryBadge" class="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">0</span></button></div>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-inst-filter="all" class="inst-filter-btn rounded-xl border border-emerald-500/50 bg-emerald-500/15 px-3 py-1.5 text-[11px] font-bold text-emerald-200">Todas</button>
+              <button type="button" data-inst-filter="due_overdue" class="inst-filter-btn rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-[11px] font-semibold text-slate-300 hover:bg-slate-700">Vencendo / Atrasadas</button>
+              <button type="button" data-inst-filter="paid" class="inst-filter-btn rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-[11px] font-semibold text-slate-300 hover:bg-slate-700">Pagas</button>
+            </div>
+            <div id="installmentsList" class="space-y-3"></div>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div><h2 class="text-base font-bold text-white">🔁 Contas Fixas Recorrentes</h2><p class="text-xs text-slate-400">Aluguel, internet, energia e assinaturas mensais — gere no mês com 1 clique.</p></div>
+            <button id="generateRecurringBtn" type="button" class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25">⚡ Gerar Contas do Mês</button>
+          </div>
+          <form id="recurringForm" class="grid grid-cols-1 gap-3 sm:grid-cols-5">
+            <input id="recDescInput" type="text" required placeholder="Ex: Internet Fibra" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs text-white sm:col-span-2" />
+            <input id="recAmountInput" type="number" step="0.01" min="0.01" required placeholder="Valor (R$)" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs text-white" />
+            <select id="recCategoryInput" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs text-white"><option value="Moradia">Moradia</option><option value="Alimentação">Alimentação</option><option value="Transporte">Transporte</option><option value="Lazer">Lazer</option><option value="Saúde">Saúde</option><option value="Outros">Outros</option></select>
+            <div class="flex gap-2"><input id="recDayInput" type="number" min="1" max="31" value="10" required class="w-20 rounded-xl border border-slate-700 bg-slate-800 px-2.5 py-2 text-xs text-white" title="Dia do vencimento" /><button type="submit" class="flex-1 rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-3 py-2 text-xs font-bold text-white">+ Adicionar</button></div>
+          </form>
+          <div id="recurringList" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </div>
+      </section>
+
+      <section id="panel-goals" class="app-panel hidden space-y-6">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+            <div class="mb-3 flex items-center justify-between gap-2"><h2 class="text-base font-bold text-white">Nova Meta</h2><span id="goalsLimitBadge" class="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[10px] font-bold text-slate-300">Ilimitado</span></div>
+            <form id="goalForm" class="space-y-3">
+              <input id="goalNameInput" type="text" required placeholder="Ex: Reserva de Emergência" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" />
+              <input id="goalTargetInput" type="number" step="0.01" min="1" required placeholder="Valor Alvo (R$)" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" />
+              <input id="goalInitialInput" type="number" step="0.01" min="0" value="0" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" />
+              <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 py-2.5 text-sm font-bold text-white">Criar Meta</button>
+            </form>
+          </div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5 lg:col-span-2"><h2 class="mb-4 text-base font-bold text-white">Minhas Metas</h2><div id="goalsList" class="grid grid-cols-1 gap-4 sm:grid-cols-2"></div></div>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div><h2 class="text-base font-bold text-white">🎯 Orçamento Mensal por Categoria</h2><p class="text-xs text-slate-400">Defina tetos de gastos e receba alertas automáticos em 80% e 100%.</p></div>
+            <form id="budgetForm" class="flex flex-wrap gap-2">
+              <select id="budgetCategoryInput" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs text-white"><option value="Alimentação">Alimentação</option><option value="Moradia">Moradia</option><option value="Transporte">Transporte</option><option value="Lazer">Lazer</option><option value="Saúde">Saúde</option><option value="Outros">Outros</option></select>
+              <input id="budgetLimitInput" type="number" step="0.01" min="0" placeholder="Limite (R$)" class="w-32 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs text-white" />
+              <button type="submit" class="rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-4 py-2 text-xs font-bold text-white">Salvar Teto</button>
+            </form>
+          </div>
+          <div id="budgetsList" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </div>
+      </section>
+
+      <section id="panel-settings" class="app-panel hidden">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
+            <h2 class="text-base font-bold text-white">Webhook, Porteiro &amp; Siri (?cmd=...)</h2>
+            <input id="webhookUrlInput" type="url" placeholder="https://api.seusite.com/webhooks/zinpay" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white" />
+            <div class="flex flex-wrap gap-2">
+              <button id="saveWebhookBtn" type="button" class="rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-4 py-2 text-xs font-bold text-white">Salvar Webhook</button>
+              <button id="copySiriUrlBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200">📋 Copiar URL Siri</button>
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-[11px] text-slate-400">Gateway Porteiro: <code class="text-emerald-300">https://zinpay-porteiro.macedodanilo043.workers.dev</code></div>
+          </div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
+            <h2 class="text-base font-bold text-white">Backup &amp; Restauração (JSON)</h2>
+            <div id="lastBackupLabel" class="text-xs text-slate-400">Último backup: ainda não realizado</div>
+            <div class="flex flex-wrap gap-2">
+              <button id="exportJsonBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200">⬇️ Exportar Backup JSON</button>
+              <button id="importJsonBtn" type="button" class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-xs font-bold text-emerald-300">⬆️ Importar JSON</button>
+              <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div><div class="text-xs font-bold text-white">Notificações do Celular</div><div id="notifPermissionStatus" class="text-[11px] text-slate-400">Status: não ativado</div></div>
+                <button id="enableNotificationsBtn" type="button" class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25">🔔 Ativar</button>
+              </div>
+              <div class="text-[11px] text-slate-400">Sincronização na nuvem: <span id="cloudSyncStatus" class="font-semibold text-amber-300">Conectando...</span></div>
+            </div>
+            <div class="rounded-xl border border-emerald-500/30 bg-slate-950/70 p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
                 <div>
+                  <div class="text-xs font-bold text-white">Recuperação de Conta &amp; Segurança</div>
+                  <div id="recoveryAccountSummary" class="text-[11px] text-slate-400">E-mail e celular vinculados</div>
+                </div>
+                <span class="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">2FA / Audit</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button id="openChangeEmailBtn" type="button" class="rounded-xl border border-blue-500/40 bg-blue-500/15 px-3 py-2 text-xs font-bold text-blue-300 hover:bg-blue-500/25">✉️ Trocar E-mail</button>
+                <button id="openChangePhoneBtn" type="button" class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25">📱 Trocar Celular (OTP)</button>
+                <button id="openResetPasswordSessionBtn" type="button" class="rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/25">🔑 Redefinir Senha</button>
+              </div>
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-2">
+              <div class="text-xs font-bold text-white">LGPD — Portabilidade (DSAR) &amp; Exclusão</div>
+              <div class="flex flex-wrap gap-2">
+                <button id="exportDsarBtn" type="button" class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25">📦 Exportar Pacote LGPD</button>
+                <button id="deleteAccountLgpdBtn" type="button" class="rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/25">🗑️ Excluir / Anonimizar Conta</button>
+              </div>
+              <p class="text-[10px] text-slate-500">Logs de auditoria append-only são preservados sem PII excessiva para conformidade legal.</p>
+            </div>
+            <button id="settingsLogoutBtn" type="button" class="rounded-xl border border-red-500/40 bg-red-500/15 px-4 py-2 text-xs font-bold text-red-300">Encerrar Sessão</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./firebase-bridge.js"></script>
+  <script src="./app.js"></script>
+  <script src="./pwa-lgpd.js"></script>
+</body>
+</html>
