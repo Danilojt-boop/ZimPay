@@ -156,5 +156,3 @@ self.addEventListener('fetch', (e) => {
 * **Segurança de chaves**: o `defaultFirebaseConfig` no `firebase-bridge.js` tem `apiKey` pública do Firebase Web, mas vale revisar restrições de domínio no Google Cloud Console e não expor tokens/segredos privados no repo[cite: 1].
 * **`.gitignore`**: adicione `.DS_Store`, `node_modules/`, `.env`, `*.local` e arquivos temporários.
 * **`README.md`**: documente como rodar localmente (ex.: `npx serve .` ou extensão Live Server, já que `type="module"` e `serviceWorker` exigem HTTP/HTTPS, não `file://`).
-
-Quer que eu já gere o `README.md` e o `.gitignore` prontos para esse layout?
