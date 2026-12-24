@@ -10,7 +10,18 @@ import {
   reauthenticateWithCredential,
   EmailAuthProvider
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirestore, doc, collection, getDoc, getDocs, setDoc, query, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import {
+  getFirestore,
+  doc,
+  collection,
+  getDoc,
+  getDocs,
+  setDoc,
+  query,
+  orderBy,
+  limit,
+  onSnapshot
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 const PORTEIRO_URL = "https://zinpay-porteiro.macedodanilo043.workers.dev";
 const DEFAULT_TENANT_ID = "personal_owner";
@@ -112,9 +123,7 @@ window.__zpRequestPasswordReset = async function (email) {
   await window.__zpCloudWaitReady();
   const normalized = String(email || '').trim().toLowerCase();
   if (!normalized) throw new Error('Informe um e-mail válido.');
-  if (auth) {
-    await sendPasswordResetEmail(auth, normalized);
-  }
+  if (auth) await sendPasswordResetEmail(auth, normalized);
   if (auth?.currentUser) {
     await window.chamarPorteiro({
       action: 'auth_recovery_audit',
@@ -176,9 +185,7 @@ window.__zpFinalizeEmailProfileSync = async function (profileId, confirmedEmail)
 
 window.__zpRequestPhoneChangeOtp = async function (currentPassword, newPhoneE164) {
   await window.__zpCloudWaitReady();
-  if (auth?.currentUser?.email && currentPassword) {
-    await reauthWithEmailPassword(currentPassword);
-  }
+  if (auth?.currentUser?.email && currentPassword) await reauthWithEmailPassword(currentPassword);
   if (auth?.currentUser) {
     try {
       return await window.chamarPorteiro({
